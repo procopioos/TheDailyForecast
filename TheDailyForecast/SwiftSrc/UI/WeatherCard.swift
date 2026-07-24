@@ -2,21 +2,20 @@ import SwiftUI
 
 struct WeatherCard: View {
     var weatherData: WeatherData?
-    @State private var now = Date()
     @State private var showSettings = false
     @State private var showSunny = false
     @State private var clockTimer: Timer?
+    @State private var displayHour: Int = 12
+    @State private var displayMinute: Int = 0
     @ObservedObject private var locationService = LocationService.shared
     @ObservedObject private var settingMan = SettingMan.shared
 
-    private let timeFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "HH:mm"
-        return f
-    }()
-
     private var condition: WeatherCondition {
         weatherData?.condition ?? .sunny
+    }
+
+    private var isDaytime: Bool {
+        displayHour >= 6 && displayHour < 20
     }
 
     private var displayTemperature: Int {
@@ -32,14 +31,20 @@ struct WeatherCard: View {
     }
 
     private var timeString: String {
-        timeFormatter.string(from: now)
+        String(format: "%02d:%02d", displayHour, displayMinute)
     }
 
     var body: some View {
         ZStack {
-            condition.gradient
-                .ignoresSafeArea()
-                .animation(.easeInOut(duration: 0.8), value: condition)
+            WeatherBackground(condition: condition, isDaytime: isDaytime)
+                .id("\(condition.rawValue)_\(isDaytime)")
+                .transition(
+                    .asymmetric(
+                        insertion: .scale(scale: 1.1).combined(with: .opacity),
+                        removal: .opacity
+                    )
+                )
+                .animation(.easeInOut(duration: 1.5), value: condition)
 
             VStack(spacing: 0) {
                 Text("The Daily Forecast")
@@ -121,9 +126,13 @@ struct WeatherCard: View {
             .padding(.trailing, 48)
         }
         .onAppear {
+            syncLocationTime()
             clockTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
-                now = Date()
+                incrementClock()
             }
+        }
+        .onChange(of: weatherData?.locationTimeString) { _, _ in
+            syncLocationTime()
         }
         .onDisappear {
             clockTimer?.invalidate()
@@ -142,6 +151,24 @@ struct WeatherCard: View {
                 .transition(.move(edge: .trailing).combined(with: .opacity))
                 .animation(.easeOut(duration: 0.25), value: showSunny)
             }
+        }
+    }
+
+    private func syncLocationTime() {
+        guard let timeString = weatherData?.locationTimeString else { return }
+        let parts = timeString.split(separator: ":")
+        guard parts.count == 2,
+              let h = Int(parts[0]),
+              let m = Int(parts[1]) else { return }
+        displayHour = h
+        displayMinute = m
+    }
+
+    private func incrementClock() {
+        displayMinute += 1
+        if displayMinute >= 60 {
+            displayMinute = 0
+            displayHour = (displayHour + 1) % 24
         }
     }
 }

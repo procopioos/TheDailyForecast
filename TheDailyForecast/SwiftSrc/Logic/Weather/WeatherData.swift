@@ -6,4 +6,6 @@ struct WeatherData {
     let windSpeed: Double
     let uvIndex: Double
     let condition: WeatherCondition
+    let locationTimeString: String
+    let locationHour: Int
 }

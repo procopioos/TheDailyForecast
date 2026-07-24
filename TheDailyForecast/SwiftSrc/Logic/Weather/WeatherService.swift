@@ -35,12 +35,18 @@ class WeatherService: ObservableObject {
         let current = response.current
         let uvIndex = findCurrentUVIndex(response: response, currentTime: current.time)
 
+        let timeString = String(current.time.suffix(5))
+        let hourString = String(current.time.prefix(2).suffix(2))
+        let hour = Int(hourString) ?? 12
+
         return WeatherData(
             temperature: current.temperature2m,
             humidity: current.relativeHumidity2m,
             windSpeed: current.windSpeed10m,
             uvIndex: uvIndex,
-            condition: WeatherCondition.from(wmoCode: current.weatherCode)
+            condition: WeatherCondition.from(wmoCode: current.weatherCode),
+            locationTimeString: timeString,
+            locationHour: hour
         )
     }
 
