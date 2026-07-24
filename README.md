@@ -9,6 +9,9 @@ A clean, minimal weather app for macOS that puts your forecast front and center.
 
 ---
 
+<img src="Documentation/Assets/preview.gif">
+
+
 ## Features
 
 - **Live weather at a glance** — temperature, humidity, wind speed, and UV index, updated automatically
