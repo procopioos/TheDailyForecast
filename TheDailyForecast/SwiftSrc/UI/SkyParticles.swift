@@ -4,7 +4,8 @@ struct SkyParticles: View {
     let condition: WeatherCondition
     let isDaytime: Bool
 
-    private let rainSystem = ParticleSystem(count: 200)
+    private let rainSystem = ParticleSystem(count: 350)
+    private let rainBackSystem = ParticleSystem(count: 100)
     private let snowSystem = ParticleSystem(count: 100)
     private let fogSystem = ParticleSystem(count: 15)
 
@@ -19,11 +20,15 @@ struct SkyParticles: View {
             Canvas { ctx, size in
                 switch condition {
                 case .rainy:
-                    drawRain(in: &ctx, size: size, time: time)
+                    drawRain(in: &ctx, size: size, time: time, system: rainBackSystem, opacity: 0.2, speed: 400, angleMultiplier: 1.2, widthMultiplier: 1.5, lengthMultiplier: 1.4)
+                    drawRain(in: &ctx, size: size, time: time, system: rainSystem, opacity: 0.6, speed: 600, angleMultiplier: 1.0, widthMultiplier: 1.0, lengthMultiplier: 1.0)
+                    drawSplashes(in: &ctx, size: size, time: time)
                 case .snowy:
                     drawSnow(in: &ctx, size: size, time: time)
                 case .stormy:
-                    drawRain(in: &ctx, size: size, time: time)
+                    drawRain(in: &ctx, size: size, time: time, system: rainBackSystem, opacity: 0.25, speed: 500, angleMultiplier: 1.3, widthMultiplier: 1.8, lengthMultiplier: 1.6)
+                    drawRain(in: &ctx, size: size, time: time, system: rainSystem, opacity: 0.7, speed: 750, angleMultiplier: 1.0, widthMultiplier: 1.0, lengthMultiplier: 1.0)
+                    drawSplashes(in: &ctx, size: size, time: time)
                 default:
                     break
                 }
@@ -64,18 +69,27 @@ struct SkyParticles: View {
 
     // MARK: - Rain
 
-    private func drawRain(in ctx: inout GraphicsContext, size: CGSize, time: TimeInterval) {
-        let speed: Double = 600
-        let angle: Double = 0.15
+    private func drawRain(
+        in ctx: inout GraphicsContext,
+        size: CGSize,
+        time: TimeInterval,
+        system: ParticleSystem,
+        opacity: Double,
+        speed: Double,
+        angleMultiplier: Double,
+        widthMultiplier: Double,
+        lengthMultiplier: Double
+    ) {
+        let angle: Double = 0.15 * angleMultiplier
 
-        for particle in rainSystem.particles {
+        for particle in system.particles {
             let t = time * speed * particle.speed + particle.phase
             let rawY = t.truncatingRemainder(dividingBy: Double(size.height + 40))
             let y = CGFloat(rawY - 20)
             let x = CGFloat(particle.x) * size.width + y * CGFloat(angle)
 
-            let dropLength: CGFloat = CGFloat(12 + particle.size * 8)
-            let dropWidth: CGFloat = CGFloat(1 + particle.brightness * 0.5)
+            let dropLength: CGFloat = CGFloat((12 + particle.size * 8) * lengthMultiplier)
+            let dropWidth: CGFloat = CGFloat((1 + particle.brightness * 0.5) * widthMultiplier)
 
             let start = CGPoint(x: x, y: y)
             let end = CGPoint(x: x - dropWidth * 2, y: y + dropLength)
@@ -84,8 +98,63 @@ struct SkyParticles: View {
             path.move(to: start)
             path.addLine(to: end)
 
-            ctx.opacity = Double(particle.brightness) * 0.6
+            ctx.opacity = Double(particle.brightness) * opacity
             ctx.stroke(path, with: .color(.white), lineWidth: dropWidth)
+        }
+    }
+
+    // MARK: - Splashes
+
+    private func drawSplashes(in ctx: inout GraphicsContext, size: CGSize, time: TimeInterval) {
+        let groundY = size.height * 0.88
+        let splashCount = 12
+        let cycleDuration: Double = 0.8
+
+        for i in 0..<splashCount {
+            var rng = SeededRandomNumberGenerator(seed: UInt64(700 + i))
+            let xBase = Double.random(in: 0.05...0.95, using: &rng)
+            let phase = Double.random(in: 0...cycleDuration, using: &rng)
+            let yVariation = Double.random(in: -20...10, using: &rng)
+
+            let t = (time.truncatingRemainder(dividingBy: cycleDuration) + phase)
+                .truncatingRemainder(dividingBy: cycleDuration)
+            let progress = t / cycleDuration
+
+            let splashY = groundY + CGFloat(yVariation)
+            let x = CGFloat(xBase) * size.width
+
+            let maxRadius: CGFloat = CGFloat(4 + Double(i % 3) * 2)
+            let radius = maxRadius * CGFloat(progress)
+
+            let fadeOut = 1.0 - progress
+
+            ctx.opacity = fadeOut * 0.35
+            ctx.stroke(
+                Path(ellipseIn: CGRect(
+                    x: x - radius,
+                    y: splashY - radius * 0.4,
+                    width: radius * 2,
+                    height: radius * 0.8
+                )),
+                with: .color(.white),
+                lineWidth: CGFloat(0.8 * (1.0 - progress))
+            )
+
+            if progress < 0.3 {
+                let dropProgress = progress / 0.3
+                let dropH = CGFloat(3 * (1.0 - dropProgress))
+                let dropW: CGFloat = 1.2
+                ctx.opacity = (1.0 - dropProgress) * 0.5
+                ctx.fill(
+                    Path(ellipseIn: CGRect(
+                        x: x - dropW / 2,
+                        y: splashY - dropH - 4,
+                        width: dropW,
+                        height: dropH
+                    )),
+                    with: .color(.white)
+                )
+            }
         }
     }
 
@@ -118,17 +187,20 @@ struct SkyParticles: View {
     private func fogOverlay(time: TimeInterval) -> some View {
         GeometryReader { geo in
             ZStack {
-                ForEach(0..<8, id: \.self) { i in
-                    let drift = (time * (8 + Double(i) * 3)).truncatingRemainder(dividingBy: Double(geo.size.width + 600)) - 300
-                    let y = geo.size.height * (0.3 + Double(i % 4) * 0.15)
-                    let w = CGFloat(250 + (i % 3) * 100)
-                    let h = CGFloat(80 + (i % 2) * 30)
-                    let opacity: Double = condition == .rainy ? 0.08 : 0.12
+                ForEach(0..<10, id: \.self) { i in
+                    let drift = (time * (6 + Double(i) * 2.5)).truncatingRemainder(dividingBy: Double(geo.size.width + 600)) - 300
+                    let y = geo.size.height * (0.25 + Double(i % 5) * 0.14)
+                    let w = CGFloat(280 + (i % 3) * 120)
+                    let h = CGFloat(90 + (i % 2) * 35)
+                    let fogColor = condition == .rainy
+                        ? Color(red: 0.28, green: 0.3, blue: 0.38)
+                        : Color(red: 0.12, green: 0.1, blue: 0.18)
+                    let baseOpacity: Double = condition == .rainy ? 0.06 : 0.10
 
                     Ellipse()
-                        .fill(.white.opacity(opacity))
+                        .fill(fogColor.opacity(baseOpacity))
                         .frame(width: w, height: h)
-                        .blur(radius: 20)
+                        .blur(radius: 30)
                         .position(x: CGFloat(drift + 300), y: y)
                 }
             }

@@ -35,16 +35,43 @@ struct WeatherCard: View {
     }
 
     var body: some View {
+        let isRaining = condition == .rainy || condition == .stormy
+
         ZStack {
             WeatherBackground(condition: condition, isDaytime: isDaytime)
                 .id("\(condition.rawValue)_\(isDaytime)")
                 .transition(
                     .asymmetric(
-                        insertion: .scale(scale: 1.1).combined(with: .opacity),
+                        insertion: .opacity,
                         removal: .opacity
                     )
                 )
                 .animation(.easeInOut(duration: 0.8), value: condition)
+
+            if isRaining {
+                GeometryReader { geo in
+                    VStack {
+                        Spacer()
+                        LinearGradient(
+                            colors: [
+                                .clear,
+                                condition == .stormy
+                                    ? Color(red: 0.06, green: 0.05, blue: 0.10).opacity(0.5)
+                                    : Color(red: 0.22, green: 0.25, blue: 0.32).opacity(0.35),
+                                condition == .stormy
+                                    ? Color(red: 0.04, green: 0.03, blue: 0.07).opacity(0.7)
+                                    : Color(red: 0.18, green: 0.2, blue: 0.28).opacity(0.55)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: geo.size.height * 0.25)
+                    }
+                }
+                .ignoresSafeArea()
+                .transition(.opacity)
+                .animation(.easeInOut(duration: 0.6), value: condition)
+            }
 
             VStack(spacing: 0) {
                 Text("The Daily Forecast")
