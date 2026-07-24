@@ -1,6 +1,6 @@
 import Foundation
 import Combine
-
+import SwiftUI
 class WeatherService: ObservableObject {
     static let shared = WeatherService()
 

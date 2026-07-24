@@ -76,6 +76,7 @@ class SunnyService: ObservableObject {
         if let name = locationName, !name.isEmpty {
             parts.append("Location: \(name)")
         }
+        parts.append("Time: \(weather.locationTimeString)")
         parts.append("Temperature: \(Int(weather.temperature))°C")
         parts.append("Condition: \(weather.condition.name)")
         parts.append("Humidity: \(weather.humidity)%")

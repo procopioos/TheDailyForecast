@@ -44,7 +44,7 @@ struct WeatherCard: View {
                         removal: .opacity
                     )
                 )
-                .animation(.easeInOut(duration: 1.5), value: condition)
+                .animation(.easeInOut(duration: 0.8), value: condition)
 
             VStack(spacing: 0) {
                 Text("The Daily Forecast")
