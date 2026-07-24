@@ -8,7 +8,7 @@ import SwiftUI
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .frame(width: 900, height: 700)
+                .frame(width: 800, height: 600)
         }
         .windowResizability(.contentSize)
         .windowStyle(.hiddenTitleBar)

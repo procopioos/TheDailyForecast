@@ -2,7 +2,10 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) var colorScheme
     @ObservedObject private var settingMan = SettingMan.shared
+
+    private var isDark: Bool { colorScheme == .dark }
     @State private var searchText: String = ""
     @State private var searchResults: [CityResult] = []
     @State private var selectedCity: CityResult?
@@ -14,28 +17,28 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Settings")
                 .font(.custom("JetBrainsMono-Regular", size: 16))
-                .foregroundStyle(.white)
+                .foregroundStyle(isDark ? .white : .primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(18)
 
             Divider()
-                .background(.white.opacity(0.2))
+                .background(isDark ? Color.white.opacity(0.2) : Color.black.opacity(0.1))
 
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("City")
                         .font(.custom("JetBrainsMono-Regular", size: 12))
-                        .foregroundStyle(.white.opacity(0.7))
+                        .foregroundStyle(isDark ? .white.opacity(0.7) : .secondary)
 
                     ZStack(alignment: .topLeading) {
                         TextField("Search city (in English)...", text: $searchText)
                             .textFieldStyle(.plain)
                             .font(.custom("JetBrainsMono-Regular", size: 14))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(isDark ? .white : .primary)
                             .padding(8)
                             .background {
                                 RoundedRectangle(cornerRadius: 6)
-                                    .fill(.white.opacity(0.15))
+                                    .fill(isDark ? Color.white.opacity(0.15) : Color.black.opacity(0.08))
                             }
                             .onChange(of: searchText) { _, newValue in
                                 guard !isSelecting else {
@@ -56,10 +59,10 @@ struct SettingsView: View {
                                                 VStack(alignment: .leading, spacing: 2) {
                                                     Text(city.name)
                                                         .font(.custom("JetBrainsMono-Regular", size: 13))
-                                                        .foregroundStyle(.white)
+                                                        .foregroundStyle(isDark ? .white : .primary)
                                                     Text(city.displayName)
                                                         .font(.custom("JetBrainsMono-Regular", size: 10))
-                                                        .foregroundStyle(.white.opacity(0.5))
+                                                        .foregroundStyle(isDark ? .white.opacity(0.5) : .secondary)
                                                 }
                                                 Spacer()
                                             }
@@ -71,7 +74,7 @@ struct SettingsView: View {
 
                                         if city.id != searchResults.last?.id {
                                             Divider()
-                                                .background(.white.opacity(0.1))
+                                                .background(isDark ? Color.white.opacity(0.1) : Color.black.opacity(0.1))
                                         }
                                     }
                                 }
@@ -83,7 +86,7 @@ struct SettingsView: View {
                             }
                             .overlay {
                                 RoundedRectangle(cornerRadius: 6)
-                                    .stroke(.white.opacity(0.15), lineWidth: 1)
+                                    .stroke(isDark ? Color.white.opacity(0.15) : Color.black.opacity(0.1), lineWidth: 1)
                             }
                             .padding(.top, 34)
                         }
@@ -93,7 +96,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Temperature Unit")
                         .font(.custom("JetBrainsMono-Regular", size: 12))
-                        .foregroundStyle(.white.opacity(0.7))
+                        .foregroundStyle(isDark ? .white.opacity(0.7) : .secondary)
                     Picker("", selection: $selectedUnit) {
                         ForEach(TemperatureUnit.allCases, id: \.self) { unit in
                             Text(unit.symbol).tag(unit)
@@ -121,7 +124,7 @@ struct SettingsView: View {
                 } label: {
                     Text("Reset")
                         .font(.custom("JetBrainsMono-Regular", size: 12))
-                        .foregroundStyle(.white.opacity(0.5))
+                        .foregroundStyle(isDark ? .white.opacity(0.5) : .secondary)
                 }
                 .buttonStyle(.plain)
 
@@ -131,9 +134,9 @@ struct SettingsView: View {
                     applyChanges()
                     dismiss()
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(.white.opacity(0.7))
+                Image(systemName: "xmark.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(isDark ? .white.opacity(0.7) : .secondary)
                 }
                 .buttonStyle(.plain)
             }

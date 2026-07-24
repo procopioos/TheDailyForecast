@@ -37,56 +37,55 @@ struct WeatherCard: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 10)
-                .fill(condition.gradient)
+            condition.gradient
+                .ignoresSafeArea()
                 .animation(.easeInOut(duration: 0.8), value: condition)
-                .frame(width: 800, height: 600)
-                .shadow(radius: 5)
 
-            VStack(alignment: .leading, spacing: 0) {
-                
+            VStack(spacing: 0) {
                 Text("The Daily Forecast")
                     .font(.custom("Lastik", size: 32))
                     .foregroundStyle(condition.textColor)
                     .padding(.bottom, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                 Spacer()
 
-                Text(timeString)
-                    .font(.custom("JetBrainsMono-Regular", size: 16))
-                    .foregroundStyle(condition.secondaryTextColor)
+                VStack(spacing: 8) {
+                    Text(timeString)
+                        .font(.custom("JetBrainsMono-Regular", size: 16))
+                        .foregroundStyle(condition.secondaryTextColor)
 
-                Text(locationService.locationName ?? "")
-                    .font(.custom("InstrumentSerif-Italic", size: 48))
-                    .foregroundStyle(condition.textColor)
-
-                Text(locationService.country ?? "")
-                    .font(.custom("JetBrainsMono-Regular", size: 16))
-                    .foregroundStyle(condition.secondaryTextColor)
-
-                Spacer()
-
-                Text("\(displayTemperature)°")
-                    .font(.custom("InstrumentSerif-Regular", size: 90))
-                    .foregroundStyle(condition.textColor)
-
-                Spacer()
-                VStack(alignment: .leading, spacing: 6) {
-                    Label("\(Int(weatherData?.windSpeed ?? 0)) km/h", systemImage: "wind")
-                        .font(.custom("JetBrainsMono-Italic", size: 12))
+                    Text(locationService.locationName ?? "")
+                        .font(.custom("InstrumentSerif-Italic", size: 48))
                         .foregroundStyle(condition.textColor)
-                    Label("UV \(Int(weatherData?.uvIndex ?? 0))", systemImage: "sun.max.fill")
-                        .font(.custom("JetBrainsMono-Italic", size: 12))
+
+                    Text(locationService.country ?? "")
+                        .font(.custom("JetBrainsMono-Regular", size: 16))
+                        .foregroundStyle(condition.secondaryTextColor)
+
+                    Text("\(displayTemperature)°")
+                        .font(.custom("InstrumentSerif-Regular", size: 90))
                         .foregroundStyle(condition.textColor)
-                    Label("\(weatherData?.humidity ?? 0)%", systemImage: "humidity.fill")
-                        .font(.custom("JetBrainsMono-Italic", size: 12))
-                        .foregroundStyle(condition.textColor)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label("\(Int(weatherData?.windSpeed ?? 0)) km/h", systemImage: "wind")
+                            .font(.custom("JetBrainsMono-Italic", size: 12))
+                            .foregroundStyle(condition.textColor)
+                        Label("UV \(Int(weatherData?.uvIndex ?? 0))", systemImage: "sun.max.fill")
+                            .font(.custom("JetBrainsMono-Italic", size: 12))
+                            .foregroundStyle(condition.textColor)
+                        Label("\(weatherData?.humidity ?? 0)%", systemImage: "humidity.fill")
+                            .font(.custom("JetBrainsMono-Italic", size: 12))
+                            .foregroundStyle(condition.textColor)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .center)
                 }
+                .frame(maxWidth: .infinity)
 
                 Spacer()
             }
             .padding(32)
-            .frame(width: 600, height: 400, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             VStack {
                 Button {
@@ -118,7 +117,7 @@ struct WeatherCard: View {
                     .padding(.bottom, 32)
                 }
             }
-            .frame(width: 800, height: 600, alignment: .trailing)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
             .padding(.trailing, 48)
         }
         .onAppear {

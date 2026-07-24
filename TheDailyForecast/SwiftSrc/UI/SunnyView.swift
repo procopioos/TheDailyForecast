@@ -32,7 +32,7 @@ struct SunnyView: View {
             .padding(.horizontal, 24)
             .shadow(radius: 5)
         }
-        .frame(width: 800, height: 600)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         
         .onAppear {
             isInputFocused = true
