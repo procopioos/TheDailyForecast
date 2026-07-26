@@ -38,6 +38,7 @@ struct SunnyView: View {
             .shadow(color: .black.opacity(0.15), radius: 5, x: 0, y: 2)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .preferredColorScheme(.dark)
         .onAppear {
             isInputFocused = true
         }
