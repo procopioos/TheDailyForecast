@@ -186,8 +186,16 @@ struct SettingsView: View {
         guard !name.isEmpty else { return }
         if let city = selectedCity {
             settingMan.config.city = city.displayName
+            settingMan.config.latitude = city.latitude
+            settingMan.config.longitude = city.longitude
+            settingMan.config.locationName = city.name
+            settingMan.config.country = city.country
         } else {
             settingMan.config.city = name
+            settingMan.config.latitude = nil
+            settingMan.config.longitude = nil
+            settingMan.config.locationName = nil
+            settingMan.config.country = nil
         }
         Task {
             if let city = selectedCity {

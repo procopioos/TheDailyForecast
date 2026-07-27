@@ -20,8 +20,17 @@ class LocationService: ObservableObject {
     private let geocoder = CLGeocoder()
 
     init() {
-        Task {
-            await updateLocation(SettingMan.shared.config.city)
+        let config = SettingMan.shared.config
+        if let lat = config.latitude, let lon = config.longitude {
+            latitude = lat
+            longitude = lon
+            locationName = config.locationName ?? config.city
+            country = config.country ?? ""
+            print("Location restored from config! \(lat), \(lon): \(locationName ?? ""), \(country ?? "")")
+        } else {
+            Task {
+                await updateLocation(config.city)
+            }
         }
     }
 

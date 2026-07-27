@@ -23,6 +23,10 @@ enum TemperatureUnit: String, Codable, CaseIterable {
 struct AppConfig: Codable {
     var city: String
     var temperatureUnit: TemperatureUnit
+    var latitude: Double?
+    var longitude: Double?
+    var locationName: String?
+    var country: String?
 
     static let `default` = AppConfig(
         city: "New York",
