@@ -71,8 +71,8 @@ class WeatherService: ObservableObject {
         await refresh()
     }
 
-    func updateLocation(_ name: String, latitude: Double, longitude: Double, country: String = "") async {
-        await LocationService.shared.updateLocation(name: name, latitude: latitude, longitude: longitude, country: country)
+    func updateLocation(_ name: String, latitude: Double, longitude: Double, country: String = "", fullLocation: String? = nil) async {
+        await LocationService.shared.updateLocation(name: name, latitude: latitude, longitude: longitude, country: country, fullLocation: fullLocation)
         await refresh()
     }
 

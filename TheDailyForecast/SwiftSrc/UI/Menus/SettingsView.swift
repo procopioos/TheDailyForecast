@@ -123,7 +123,9 @@ struct SettingsView: View {
                     selectedCity = nil
                     selectedUnit = settingMan.config.temperatureUnit
                     searchResults = []
-                    applyChanges()
+                    Task {
+                        await WeatherService.shared.updateLocation(settingMan.config.city)
+                    }
                 } label: {
                     Text("Reset")
                         .font(.custom("JetBrainsMono-Regular", size: 12))
@@ -182,26 +184,26 @@ struct SettingsView: View {
     }
 
     private func applyChanges() {
-        let name = selectedCity?.name ?? searchText.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty else { return }
+        let trimmedText = searchText.trimmingCharacters(in: .whitespaces)
+        guard !trimmedText.isEmpty else { return }
+
         if let city = selectedCity {
             settingMan.config.city = city.displayName
             settingMan.config.latitude = city.latitude
             settingMan.config.longitude = city.longitude
-            settingMan.config.locationName = city.name
+            settingMan.config.locationName = city.displayName
             settingMan.config.country = city.country
-        } else {
-            settingMan.config.city = name
+            Task {
+                await WeatherService.shared.updateLocation(city.name, latitude: city.latitude, longitude: city.longitude, country: city.country, fullLocation: city.displayName)
+            }
+        } else if trimmedText != settingMan.config.city {
+            settingMan.config.city = trimmedText
             settingMan.config.latitude = nil
             settingMan.config.longitude = nil
             settingMan.config.locationName = nil
             settingMan.config.country = nil
-        }
-        Task {
-            if let city = selectedCity {
-                await WeatherService.shared.updateLocation(city.name, latitude: city.latitude, longitude: city.longitude, country: city.country)
-            } else {
-                await WeatherService.shared.updateLocation(name)
+            Task {
+                await WeatherService.shared.updateLocation(trimmedText)
             }
         }
     }

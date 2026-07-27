@@ -171,7 +171,7 @@ struct WeatherCard: View {
             if #available(macOS 26.0, *), showSunny {
                 SunnyView(
                     weatherData: weatherData,
-                    locationName: locationService.locationName,
+                    locationName: locationService.fullLocation,
                     condition: condition,
                     onDismiss: { showSunny = false }
                 )

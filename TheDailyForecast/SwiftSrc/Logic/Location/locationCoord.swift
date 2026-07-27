@@ -13,6 +13,7 @@ class LocationService: ObservableObject {
     static let shared = LocationService()
 
     @Published var locationName: String?
+    @Published var fullLocation: String?
     @Published var country: String?
     @Published var latitude: Double?
     @Published var longitude: Double?
@@ -24,8 +25,13 @@ class LocationService: ObservableObject {
         if let lat = config.latitude, let lon = config.longitude {
             latitude = lat
             longitude = lon
-            locationName = config.locationName ?? config.city
             country = config.country ?? ""
+            fullLocation = config.locationName ?? config.city
+            if let loc = config.locationName {
+                locationName = loc.split(separator: ",").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? loc
+            } else {
+                locationName = config.city.split(separator: ",").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? config.city
+            }
             print("Location restored from config! \(lat), \(lon): \(locationName ?? ""), \(country ?? "")")
         } else {
             Task {
@@ -43,6 +49,7 @@ class LocationService: ObservableObject {
                 self.latitude = coordinate.latitude
                 self.longitude = coordinate.longitude
                 self.locationName = placemark.locality ?? name
+                self.fullLocation = name
                 self.country = placemark.country ?? ""
             }
             print("Location acquired! \(latitude ?? 0), \(longitude ?? 0): \(locationName ?? ""), \(country ?? "")")
@@ -51,12 +58,13 @@ class LocationService: ObservableObject {
         }
     }
 
-    func updateLocation(name: String, latitude: Double, longitude: Double, country: String = "") async {
+    func updateLocation(name: String, latitude: Double, longitude: Double, country: String = "", fullLocation: String? = nil) async {
         await MainActor.run {
             self.latitude = latitude
             self.longitude = longitude
             self.locationName = name
             self.country = country
+            self.fullLocation = fullLocation ?? name
         }
         print("Location set directly! \(latitude), \(longitude): \(name), \(country)")
     }
