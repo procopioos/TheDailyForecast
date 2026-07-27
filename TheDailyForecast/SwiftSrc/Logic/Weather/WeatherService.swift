@@ -1,6 +1,7 @@
-import Foundation
 import Combine
+import Foundation
 import SwiftUI
+
 class WeatherService: ObservableObject {
     static let shared = WeatherService()
 
@@ -19,7 +20,7 @@ class WeatherService: ObservableObject {
             URLQueryItem(name: "longitude", value: String(lon)),
             URLQueryItem(name: "current", value: "temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code"),
             URLQueryItem(name: "hourly", value: "uv_index"),
-            URLQueryItem(name: "timezone", value: "auto")
+            URLQueryItem(name: "timezone", value: "auto"),
         ]
         return components?.url
     }

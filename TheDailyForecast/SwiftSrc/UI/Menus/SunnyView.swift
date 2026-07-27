@@ -15,7 +15,7 @@ struct SunnyView: View {
     private let suggestions = [
         "What should I wear?",
         "Good day for a walk?",
-        "Plan my afternoon"
+        "Plan my afternoon",
     ]
 
     var body: some View {
@@ -193,7 +193,9 @@ struct SunnyView: View {
 
     private func messageBubble(_ message: SunnyService.ChatMessage) -> some View {
         HStack {
-            if message.role == .user { Spacer(minLength: 40) }
+            if message.role == .user {
+                Spacer(minLength: 40)
+            }
 
             if message.role == .assistant {
                 AssistantBubble(content: message.content, condition: condition)
@@ -201,7 +203,9 @@ struct SunnyView: View {
                 UserBubble(content: message.content)
             }
 
-            if message.role == .assistant { Spacer(minLength: 40) }
+            if message.role == .assistant {
+                Spacer(minLength: 40)
+            }
         }
     }
 
@@ -264,14 +268,14 @@ struct SunnyView: View {
         var remaining = text
 
         while let boldRange = remaining.range(of: "**") {
-            let before = String(remaining[remaining.startIndex..<boldRange.lowerBound])
+            let before = String(remaining[remaining.startIndex ..< boldRange.lowerBound])
             if !before.isEmpty {
                 segments.append(MarkdownSegment(text: before, isBold: false))
             }
 
             let afterFirstBold = String(remaining[boldRange.upperBound...])
             if let endBoldRange = afterFirstBold.range(of: "**") {
-                let boldText = String(afterFirstBold[afterFirstBold.startIndex..<endBoldRange.lowerBound])
+                let boldText = String(afterFirstBold[afterFirstBold.startIndex ..< endBoldRange.lowerBound])
                 if !boldText.isEmpty {
                     segments.append(MarkdownSegment(text: boldText, isBold: true))
                 }
@@ -425,15 +429,15 @@ private struct TypingIndicator: View {
     var body: some View {
         HStack {
             HStack(spacing: 5) {
-                ForEach(0..<3, id: \.self) { i in
+                ForEach(0 ..< 3, id: \.self) { i in
                     Circle()
                         .fill(.white.opacity(0.5))
                         .frame(width: 5, height: 5)
                         .offset(y: dotOffsets[i])
                         .animation(
                             .easeInOut(duration: 0.4)
-                            .repeatForever(autoreverses: true)
-                            .delay(Double(i) * 0.15),
+                                .repeatForever(autoreverses: true)
+                                .delay(Double(i) * 0.15),
                             value: dotOffsets[i]
                         )
                 }
@@ -471,51 +475,51 @@ private struct TypingIndicator: View {
 private extension WeatherCondition {
     var panelGradientColors: [Color] {
         switch self {
-        case .sunny:  return [.cyan.opacity(0.3), .blue.opacity(0.2), .clear]
-        case .cloudy: return [.gray.opacity(0.3), .gray.opacity(0.15), .clear]
-        case .rainy:  return [.indigo.opacity(0.3), .teal.opacity(0.2), .clear]
-        case .snowy:  return [.cyan.opacity(0.2), .white.opacity(0.15), .clear]
-        case .stormy: return [.indigo.opacity(0.35), .purple.opacity(0.2), .clear]
+        case .sunny: [.cyan.opacity(0.3), .blue.opacity(0.2), .clear]
+        case .cloudy: [.gray.opacity(0.3), .gray.opacity(0.15), .clear]
+        case .rainy: [.indigo.opacity(0.3), .teal.opacity(0.2), .clear]
+        case .snowy: [.cyan.opacity(0.2), .white.opacity(0.15), .clear]
+        case .stormy: [.indigo.opacity(0.35), .purple.opacity(0.2), .clear]
         }
     }
 
     var bubbleGradientColors: [Color] {
         switch self {
-        case .sunny:  return [.cyan.opacity(0.2), .blue.opacity(0.12)]
-        case .cloudy: return [.gray.opacity(0.2), .gray.opacity(0.1)]
-        case .rainy:  return [.indigo.opacity(0.2), .teal.opacity(0.12)]
-        case .snowy:  return [.cyan.opacity(0.15), .white.opacity(0.1)]
-        case .stormy: return [.indigo.opacity(0.25), .purple.opacity(0.15)]
+        case .sunny: [.cyan.opacity(0.2), .blue.opacity(0.12)]
+        case .cloudy: [.gray.opacity(0.2), .gray.opacity(0.1)]
+        case .rainy: [.indigo.opacity(0.2), .teal.opacity(0.12)]
+        case .snowy: [.cyan.opacity(0.15), .white.opacity(0.1)]
+        case .stormy: [.indigo.opacity(0.25), .purple.opacity(0.15)]
         }
     }
 
     var sunIconColor: Color {
         switch self {
-        case .sunny:  return .yellow
-        case .cloudy: return .white.opacity(0.6)
-        case .rainy:  return .white.opacity(0.5)
-        case .snowy:  return .white.opacity(0.6)
-        case .stormy: return .white.opacity(0.4)
+        case .sunny: .yellow
+        case .cloudy: .white.opacity(0.6)
+        case .rainy: .white.opacity(0.5)
+        case .snowy: .white.opacity(0.6)
+        case .stormy: .white.opacity(0.4)
         }
     }
 
     var sendButtonColor: Color {
         switch self {
-        case .sunny:  return .cyan.opacity(0.5)
-        case .cloudy: return .gray.opacity(0.4)
-        case .rainy:  return .indigo.opacity(0.5)
-        case .snowy:  return .cyan.opacity(0.4)
-        case .stormy: return .indigo.opacity(0.5)
+        case .sunny: .cyan.opacity(0.5)
+        case .cloudy: .gray.opacity(0.4)
+        case .rainy: .indigo.opacity(0.5)
+        case .snowy: .cyan.opacity(0.4)
+        case .stormy: .indigo.opacity(0.5)
         }
     }
 
     var shadowColor: Color {
         switch self {
-        case .sunny:  return .cyan
-        case .cloudy: return .gray
-        case .rainy:  return .indigo
-        case .snowy:  return .cyan
-        case .stormy: return .purple
+        case .sunny: .cyan
+        case .cloudy: .gray
+        case .rainy: .indigo
+        case .snowy: .cyan
+        case .stormy: .purple
         }
     }
 }

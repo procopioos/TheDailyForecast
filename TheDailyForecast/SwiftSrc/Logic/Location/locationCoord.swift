@@ -5,9 +5,9 @@
 //  Created by @procopioos on 21/07/2026.
 //
 
-import Foundation
-import CoreLocation
 import Combine
+import CoreLocation
+import Foundation
 
 class LocationService: ObservableObject {
     static let shared = LocationService()

@@ -73,7 +73,7 @@ class CitySearchService {
                 URLQueryItem(name: "limit", value: "8"),
                 URLQueryItem(name: "lang", value: "en"),
                 URLQueryItem(name: "layer", value: "city"),
-                URLQueryItem(name: "layer", value: "district")
+                URLQueryItem(name: "layer", value: "district"),
             ]
 
             guard let url = components?.url else { return [] }

@@ -5,7 +5,10 @@ struct SettingsView: View {
     @Environment(\.colorScheme) var colorScheme
     @ObservedObject private var settingMan = SettingMan.shared
 
-    private var isDark: Bool { colorScheme == .dark }
+    private var isDark: Bool {
+        colorScheme == .dark
+    }
+
     @State private var searchText: String = ""
     @State private var searchResults: [CityResult] = []
     @State private var selectedCity: CityResult?
@@ -134,9 +137,9 @@ struct SettingsView: View {
                     applyChanges()
                     dismiss()
                 } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.title2)
-                    .foregroundStyle(isDark ? .white.opacity(0.7) : .secondary)
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(isDark ? .white.opacity(0.7) : .secondary)
                 }
                 .buttonStyle(.plain)
             }

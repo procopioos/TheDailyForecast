@@ -5,35 +5,35 @@ enum WeatherCondition: String, CaseIterable {
 
     var textColor: Color {
         switch self {
-        case .snowy: return .black
-        case .sunny, .cloudy, .rainy, .stormy: return .white
+        case .snowy: .black
+        case .sunny, .cloudy, .rainy, .stormy: .white
         }
     }
 
     var secondaryTextColor: Color {
         switch self {
-        case .snowy: return .black.opacity(0.6)
-        case .sunny, .cloudy, .rainy, .stormy: return .white.opacity(0.7)
+        case .snowy: .black.opacity(0.6)
+        case .sunny, .cloudy, .rainy, .stormy: .white.opacity(0.7)
         }
     }
 
     var panelColor: Color {
         switch self {
-        case .sunny:  return .cyan
-        case .cloudy: return .gray
-        case .rainy:  return .indigo
-        case .snowy:  return .cyan
-        case .stormy: return .indigo
+        case .sunny: .cyan
+        case .cloudy: .gray
+        case .rainy: .indigo
+        case .snowy: .cyan
+        case .stormy: .indigo
         }
     }
 
     var name: String {
         switch self {
-        case .sunny:  return "Sunny"
-        case .cloudy: return "Cloudy"
-        case .rainy:  return "Rainy"
-        case .snowy:  return "Snowy"
-        case .stormy: return "Stormy"
+        case .sunny: "Sunny"
+        case .cloudy: "Cloudy"
+        case .rainy: "Rainy"
+        case .snowy: "Snowy"
+        case .stormy: "Stormy"
         }
     }
 }

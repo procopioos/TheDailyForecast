@@ -5,8 +5,8 @@
 //  Created by Simone Procopio on 21/07/2026.
 //
 
-import Foundation
 import Combine
+import Foundation
 
 enum TemperatureUnit: String, Codable, CaseIterable {
     case celsius
@@ -14,8 +14,8 @@ enum TemperatureUnit: String, Codable, CaseIterable {
 
     var symbol: String {
         switch self {
-        case .celsius: return "°C"
-        case .fahrenheit: return "°F"
+        case .celsius: "°C"
+        case .fahrenheit: "°F"
         }
     }
 }
@@ -46,8 +46,8 @@ class SettingMan: ObservableObject {
     }
 
     private init() {
-        self.config = AppConfig.default
-        self.config = SettingMan.loadConfig(from: fileURL) ?? AppConfig.default
+        config = AppConfig.default
+        config = SettingMan.loadConfig(from: fileURL) ?? AppConfig.default
     }
 
     private static func loadConfig(from url: URL) -> AppConfig? {
@@ -75,7 +75,7 @@ class SettingMan: ObservableObject {
         do {
             let data = try JSONEncoder().encode(config)
             let formatted = try JSONSerialization.data(
-                withJSONObject: try JSONSerialization.jsonObject(with: data),
+                withJSONObject: JSONSerialization.jsonObject(with: data),
                 options: [.prettyPrinted, .sortedKeys]
             )
             try formatted.write(to: fileURL, options: .atomic)

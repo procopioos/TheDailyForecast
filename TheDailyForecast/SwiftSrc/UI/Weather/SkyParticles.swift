@@ -80,7 +80,7 @@ struct SkyParticles: View {
         widthMultiplier: Double,
         lengthMultiplier: Double
     ) {
-        let angle: Double = 0.15 * angleMultiplier
+        let angle = 0.15 * angleMultiplier
 
         for particle in system.particles {
             let t = time * speed * particle.speed + particle.phase
@@ -88,8 +88,8 @@ struct SkyParticles: View {
             let y = CGFloat(rawY - 20)
             let x = CGFloat(particle.x) * size.width + y * CGFloat(angle)
 
-            let dropLength: CGFloat = CGFloat((12 + particle.size * 8) * lengthMultiplier)
-            let dropWidth: CGFloat = CGFloat((1 + particle.brightness * 0.5) * widthMultiplier)
+            let dropLength = CGFloat((12 + particle.size * 8) * lengthMultiplier)
+            let dropWidth = CGFloat((1 + particle.brightness * 0.5) * widthMultiplier)
 
             let start = CGPoint(x: x, y: y)
             let end = CGPoint(x: x - dropWidth * 2, y: y + dropLength)
@@ -108,13 +108,13 @@ struct SkyParticles: View {
     private func drawSplashes(in ctx: inout GraphicsContext, size: CGSize, time: TimeInterval) {
         let groundY = size.height * 0.88
         let splashCount = 12
-        let cycleDuration: Double = 0.8
+        let cycleDuration = 0.8
 
-        for i in 0..<splashCount {
+        for i in 0 ..< splashCount {
             var rng = SeededRandomNumberGenerator(seed: UInt64(700 + i))
-            let xBase = Double.random(in: 0.05...0.95, using: &rng)
-            let phase = Double.random(in: 0...cycleDuration, using: &rng)
-            let yVariation = Double.random(in: -20...10, using: &rng)
+            let xBase = Double.random(in: 0.05 ... 0.95, using: &rng)
+            let phase = Double.random(in: 0 ... cycleDuration, using: &rng)
+            let yVariation = Double.random(in: -20 ... 10, using: &rng)
 
             let t = (time.truncatingRemainder(dividingBy: cycleDuration) + phase)
                 .truncatingRemainder(dividingBy: cycleDuration)
@@ -123,7 +123,7 @@ struct SkyParticles: View {
             let splashY = groundY + CGFloat(yVariation)
             let x = CGFloat(xBase) * size.width
 
-            let maxRadius: CGFloat = CGFloat(4 + Double(i % 3) * 2)
+            let maxRadius = CGFloat(4 + Double(i % 3) * 2)
             let radius = maxRadius * CGFloat(progress)
 
             let fadeOut = 1.0 - progress
@@ -187,7 +187,7 @@ struct SkyParticles: View {
     private func fogOverlay(time: TimeInterval) -> some View {
         GeometryReader { geo in
             ZStack {
-                ForEach(0..<10, id: \.self) { i in
+                ForEach(0 ..< 10, id: \.self) { i in
                     let drift = (time * (6 + Double(i) * 2.5)).truncatingRemainder(dividingBy: Double(geo.size.width + 600)) - 300
                     let y = geo.size.height * (0.25 + Double(i % 5) * 0.14)
                     let w = CGFloat(280 + (i % 3) * 120)
@@ -220,7 +220,7 @@ struct SkyParticles: View {
                 let rayCount = 8
                 let maxLength = max(size.width, size.height) * 1.2
 
-                for i in 0..<rayCount {
+                for i in 0 ..< rayCount {
                     let angle = (Double(i) / Double(rayCount)) * .pi * 2 + rotation
                     let wobble = sin(time * 0.5 + Double(i) * 0.8) * 0.03
                     let finalAngle = angle + wobble
@@ -271,7 +271,7 @@ struct SkyParticles: View {
                 .ignoresSafeArea()
 
             if lightningStrike {
-                GeometryReader { geo in
+                GeometryReader { _ in
                     Canvas { ctx, size in
                         drawLightningBolt(
                             in: &ctx,
@@ -301,9 +301,9 @@ struct SkyParticles: View {
         let dy = end.y - start.y
 
         var points = [start]
-        for i in 1..<segments {
+        for i in 1 ..< segments {
             let t = CGFloat(i) / CGFloat(segments)
-            let jitter = CGFloat.random(in: -30...30) / CGFloat(depth + 1)
+            let jitter = CGFloat.random(in: -30 ... 30) / CGFloat(depth + 1)
             let point = CGPoint(
                 x: start.x + dx * t + jitter,
                 y: start.y + dy * t
@@ -314,18 +314,19 @@ struct SkyParticles: View {
 
         var path = Path()
         path.move(to: points[0])
-        for i in 1..<points.count {
+        for i in 1 ..< points.count {
             path.addLine(to: points[i])
         }
 
         ctx.stroke(path, with: .color(.white), lineWidth: CGFloat(2.0 - Double(depth) * 0.4))
 
         if let branchIndex = points.indices.randomElement(),
-           branchIndex > 0, branchIndex < points.count - 1 {
+           branchIndex > 0, branchIndex < points.count - 1
+        {
             let branchStart = points[branchIndex]
             let branchEnd = CGPoint(
-                x: branchStart.x + CGFloat.random(in: -80...80),
-                y: branchStart.y + CGFloat.random(in: 30...80)
+                x: branchStart.x + CGFloat.random(in: -80 ... 80),
+                y: branchStart.y + CGFloat.random(in: 30 ... 80)
             )
             drawLightningBolt(
                 in: &ctx,
@@ -344,7 +345,7 @@ struct SkyParticles: View {
     }
 
     private func scheduleNextLightning() {
-        let delay = Double.random(in: 2...6)
+        let delay = Double.random(in: 2 ... 6)
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [self] in
             guard condition == .stormy else { return }
             triggerLightning()
@@ -365,7 +366,7 @@ struct SkyParticles: View {
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [self] in
             lightningStrike = false
-            if Bool.random() && condition == .stormy {
+            if Bool.random(), condition == .stormy {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [self] in
                     triggerLightning()
                 }
@@ -391,13 +392,13 @@ private struct ParticleSystem {
 
     init(count: Int) {
         var rng = SeededRandomNumberGenerator(seed: 123)
-        particles = (0..<count).map { _ in
+        particles = (0 ..< count).map { _ in
             Particle(
-                x: Double.random(in: 0...1, using: &rng),
-                speed: Double.random(in: 0.6...1.4, using: &rng),
-                size: Double.random(in: 0...1, using: &rng),
-                brightness: Double.random(in: 0.4...1.0, using: &rng),
-                phase: Double.random(in: 0...1000, using: &rng)
+                x: Double.random(in: 0 ... 1, using: &rng),
+                speed: Double.random(in: 0.6 ... 1.4, using: &rng),
+                size: Double.random(in: 0 ... 1, using: &rng),
+                brightness: Double.random(in: 0.4 ... 1.0, using: &rng),
+                phase: Double.random(in: 0 ... 1000, using: &rng)
             )
         }
     }
@@ -407,7 +408,7 @@ private struct SeededRandomNumberGenerator: RandomNumberGenerator {
     private var state: UInt64
 
     init(seed: UInt64) {
-        self.state = seed
+        state = seed
     }
 
     mutating func next() -> UInt64 {

@@ -60,7 +60,7 @@ struct WeatherCard: View {
                                     : Color(red: 0.22, green: 0.25, blue: 0.32).opacity(0.35),
                                 condition == .stormy
                                     ? Color(red: 0.04, green: 0.03, blue: 0.07).opacity(0.7)
-                                    : Color(red: 0.18, green: 0.2, blue: 0.28).opacity(0.55)
+                                    : Color(red: 0.18, green: 0.2, blue: 0.28).opacity(0.55),
                             ],
                             startPoint: .top,
                             endPoint: .bottom

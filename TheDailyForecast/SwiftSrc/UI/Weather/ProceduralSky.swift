@@ -49,74 +49,74 @@ struct ProceduralSky: View {
     private var skyColors: [Color] {
         switch (condition, isDaytime) {
         case (.sunny, true):
-            return [
+            [
                 Color(red: 0.05, green: 0.15, blue: 0.45),
                 Color(red: 0.15, green: 0.35, blue: 0.7),
                 Color(red: 0.35, green: 0.6, blue: 0.9),
-                Color(red: 0.65, green: 0.82, blue: 0.98)
+                Color(red: 0.65, green: 0.82, blue: 0.98),
             ]
         case (.sunny, false):
-            return [
+            [
                 Color(red: 0.02, green: 0.02, blue: 0.08),
                 Color(red: 0.05, green: 0.08, blue: 0.2),
                 Color(red: 0.1, green: 0.15, blue: 0.35),
-                Color(red: 0.15, green: 0.22, blue: 0.42)
+                Color(red: 0.15, green: 0.22, blue: 0.42),
             ]
         case (.cloudy, true):
-            return [
+            [
                 Color(red: 0.4, green: 0.45, blue: 0.5),
                 Color(red: 0.55, green: 0.58, blue: 0.6),
                 Color(red: 0.68, green: 0.7, blue: 0.72),
-                Color(red: 0.78, green: 0.8, blue: 0.82)
+                Color(red: 0.78, green: 0.8, blue: 0.82),
             ]
         case (.cloudy, false):
-            return [
+            [
                 Color(red: 0.08, green: 0.08, blue: 0.12),
                 Color(red: 0.12, green: 0.13, blue: 0.18),
                 Color(red: 0.18, green: 0.2, blue: 0.25),
-                Color(red: 0.22, green: 0.24, blue: 0.28)
+                Color(red: 0.22, green: 0.24, blue: 0.28),
             ]
         case (.rainy, true):
-            return [
+            [
                 Color(red: 0.18, green: 0.2, blue: 0.28),
                 Color(red: 0.28, green: 0.3, blue: 0.38),
                 Color(red: 0.35, green: 0.38, blue: 0.45),
-                Color(red: 0.45, green: 0.5, blue: 0.55)
+                Color(red: 0.45, green: 0.5, blue: 0.55),
             ]
         case (.rainy, false):
-            return [
+            [
                 Color(red: 0.04, green: 0.04, blue: 0.08),
                 Color(red: 0.08, green: 0.1, blue: 0.15),
                 Color(red: 0.1, green: 0.12, blue: 0.2),
-                Color(red: 0.15, green: 0.18, blue: 0.25)
+                Color(red: 0.15, green: 0.18, blue: 0.25),
             ]
         case (.snowy, true):
-            return [
+            [
                 Color(red: 0.7, green: 0.72, blue: 0.75),
                 Color(red: 0.8, green: 0.82, blue: 0.85),
                 Color(red: 0.88, green: 0.9, blue: 0.92),
-                Color(red: 0.95, green: 0.96, blue: 0.98)
+                Color(red: 0.95, green: 0.96, blue: 0.98),
             ]
         case (.snowy, false):
-            return [
+            [
                 Color(red: 0.06, green: 0.06, blue: 0.12),
                 Color(red: 0.1, green: 0.1, blue: 0.2),
                 Color(red: 0.15, green: 0.15, blue: 0.28),
-                Color(red: 0.2, green: 0.2, blue: 0.35)
+                Color(red: 0.2, green: 0.2, blue: 0.35),
             ]
         case (.stormy, true):
-            return [
+            [
                 Color(red: 0.15, green: 0.1, blue: 0.2),
                 Color(red: 0.25, green: 0.22, blue: 0.3),
                 Color(red: 0.35, green: 0.32, blue: 0.38),
-                Color(red: 0.5, green: 0.55, blue: 0.5)
+                Color(red: 0.5, green: 0.55, blue: 0.5),
             ]
         case (.stormy, false):
-            return [
+            [
                 Color(red: 0.01, green: 0.01, blue: 0.03),
                 Color(red: 0.04, green: 0.03, blue: 0.08),
                 Color(red: 0.06, green: 0.05, blue: 0.12),
-                Color(red: 0.1, green: 0.08, blue: 0.16)
+                Color(red: 0.1, green: 0.08, blue: 0.16),
             ]
         }
     }
@@ -138,7 +138,7 @@ struct ProceduralSky: View {
                                 .white.opacity(0.9),
                                 Color(red: 1, green: 0.95, blue: 0.7).opacity(0.6),
                                 Color(red: 1, green: 0.85, blue: 0.4).opacity(0.2),
-                                .clear
+                                .clear,
                             ],
                             center: .center,
                             startRadius: 0,
@@ -148,14 +148,14 @@ struct ProceduralSky: View {
                     .frame(width: size * 0.12, height: size * 0.12)
                     .position(x: cx, y: cy)
 
-                ForEach(0..<4) { i in
+                ForEach(0 ..< 4) { i in
                     let raySize = size * (0.3 + Double(i) * 0.15)
                     Circle()
                         .fill(
                             RadialGradient(
                                 colors: [
                                     Color(red: 1, green: 0.95, blue: 0.7).opacity(0.15),
-                                    .clear
+                                    .clear,
                                 ],
                                 center: .center,
                                 startRadius: 0,
@@ -184,7 +184,7 @@ struct ProceduralSky: View {
                         RadialGradient(
                             colors: [
                                 .white,
-                                Color(red: 0.9, green: 0.92, blue: 0.98)
+                                Color(red: 0.9, green: 0.92, blue: 0.98),
                             ],
                             center: .center,
                             startRadius: 0,
@@ -199,7 +199,7 @@ struct ProceduralSky: View {
                         RadialGradient(
                             colors: [
                                 Color(red: 0.85, green: 0.88, blue: 0.95).opacity(0.3),
-                                .clear
+                                .clear,
                             ],
                             center: .center,
                             startRadius: 0,
@@ -216,7 +216,7 @@ struct ProceduralSky: View {
     // MARK: - Stars
 
     private func starsView(time: TimeInterval) -> some View {
-        GeometryReader { geo in
+        GeometryReader { _ in
             Canvas { ctx, size in
                 for star in stars.points {
                     let twinkle = sin(time * star.speed + star.phase) * 0.3 + 0.7
@@ -294,7 +294,7 @@ struct ProceduralSky: View {
             let totalWidth = geo.size.width + 600
 
             ZStack {
-                ForEach(0..<8, id: \.self) { i in
+                ForEach(0 ..< 8, id: \.self) { i in
                     let iVal = CGFloat(i)
                     let xPos = CGFloat(drift) + iVal * geo.size.width * 0.25
                     let yPos = geo.size.height * (0.15 + yOffset) + CGFloat(i % 3) * geo.size.height * 0.08
@@ -318,7 +318,7 @@ struct ProceduralSky: View {
             let totalWidth = geo.size.width + 600
 
             ZStack {
-                ForEach(0..<10, id: \.self) { i in
+                ForEach(0 ..< 10, id: \.self) { i in
                     let iVal = CGFloat(i)
                     let xPos = CGFloat(drift) + iVal * geo.size.width * 0.2
                     let yPos = geo.size.height * 0.1 + CGFloat(i % 4) * geo.size.height * 0.06
@@ -338,11 +338,11 @@ struct ProceduralSky: View {
 
     private var conditionDarkColor: Color {
         switch condition {
-        case .stormy: return Color(red: 0.15, green: 0.12, blue: 0.2)
-        case .rainy: return Color(red: 0.25, green: 0.27, blue: 0.35)
-        case .snowy: return Color(red: 0.75, green: 0.77, blue: 0.8)
-        case .cloudy: return Color(red: 0.55, green: 0.57, blue: 0.6)
-        case .sunny: return .white
+        case .stormy: Color(red: 0.15, green: 0.12, blue: 0.2)
+        case .rainy: Color(red: 0.25, green: 0.27, blue: 0.35)
+        case .snowy: Color(red: 0.75, green: 0.77, blue: 0.8)
+        case .cloudy: Color(red: 0.55, green: 0.57, blue: 0.6)
+        case .sunny: .white
         }
     }
 
@@ -406,14 +406,14 @@ private struct StarField {
 
     init(count: Int) {
         var rng = SeededRandomNumberGenerator(seed: 42)
-        points = (0..<count).map { _ in
+        points = (0 ..< count).map { _ in
             Star(
-                x: Double.random(in: 0...1, using: &rng),
-                y: Double.random(in: 0...0.7, using: &rng),
-                size: CGFloat.random(in: 1...3, using: &rng),
-                brightness: Double.random(in: 0.3...1.0, using: &rng),
-                speed: Double.random(in: 1.5...3.5, using: &rng),
-                phase: Double.random(in: 0...(.pi * 2), using: &rng)
+                x: Double.random(in: 0 ... 1, using: &rng),
+                y: Double.random(in: 0 ... 0.7, using: &rng),
+                size: CGFloat.random(in: 1 ... 3, using: &rng),
+                brightness: Double.random(in: 0.3 ... 1.0, using: &rng),
+                speed: Double.random(in: 1.5 ... 3.5, using: &rng),
+                phase: Double.random(in: 0 ... (.pi * 2), using: &rng)
             )
         }
     }
@@ -423,7 +423,7 @@ private struct SeededRandomNumberGenerator: RandomNumberGenerator {
     private var state: UInt64
 
     init(seed: UInt64) {
-        self.state = seed
+        state = seed
     }
 
     mutating func next() -> UInt64 {

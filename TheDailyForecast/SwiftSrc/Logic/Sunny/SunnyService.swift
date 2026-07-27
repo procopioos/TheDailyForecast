@@ -1,8 +1,8 @@
-import Foundation
+internal import FoundationModels
 import Combine
+import Foundation
 import LocalLLMClient
 import LocalLLMClientFoundationModels
-internal import FoundationModels
 
 @available(macOS 26.0, *)
 @MainActor
@@ -26,7 +26,9 @@ class SunnyService: ObservableObject {
     private init() {}
 
     private func ensureSession() -> LLMSession {
-        if let existing = session { return existing }
+        if let existing = session {
+            return existing
+        }
         let newSession = LLMSession(model: .foundationModels(
             model: .default,
             parameter: .init(temperature: 0.7)
@@ -104,7 +106,7 @@ class SunnyService: ObservableObject {
         - Use at most two emojis when you feel it's right.
         - You have access to the user's current weather conditions and local time. Use this information only when it is relevant to the user's request.
 
-        
+
         Conversation:
         - If the user simply greets you (e.g. "Hi", "Hello", "Hey"), reply with a friendly greeting and invite them to continue the conversation. Do not mention the weather, local time, city, or any weather data unless the user asks about it.
         - Match the user's tone while remaining friendly and respectful.
@@ -146,7 +148,7 @@ class SunnyService: ObservableObject {
         - Never make the response longer than necessary.
 
         Your objective is to be a reliable, friendly, and knowledgeable companion that provides accurate, concise, practical, and engaging responses.
-        
+
 
         """
 }
