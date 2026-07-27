@@ -18,11 +18,11 @@ struct WeatherCard: View {
         displayHour >= 6 && displayHour < 20
     }
 
-    private var displayTemperature: Int {
-        guard let temp = weatherData?.temperature else { return 0 }
+    private var displayTemperature: String {
+        guard let temp = weatherData?.temperature else { return "\(0)" }
         switch settingMan.config.temperatureUnit {
-        case .celsius: return Int(temp)
-        case .fahrenheit: return Int(temp * 9 / 5 + 32)
+        case .celsius: return "\(Int(temp))°C"
+        case .fahrenheit: return "\(Int(temp * 9 / 5 + 32))°F"
         }
     }
 
@@ -95,7 +95,7 @@ struct WeatherCard: View {
                         .font(.custom("JetBrainsMono-Regular", size: 16))
                         .foregroundStyle(condition.secondaryTextColor)
 
-                    Text("\(displayTemperature)°")
+                    Text("\(displayTemperature)")
                         .font(.custom("InstrumentSerif-Regular", size: 90))
                         .foregroundStyle(condition.textColor)
 
