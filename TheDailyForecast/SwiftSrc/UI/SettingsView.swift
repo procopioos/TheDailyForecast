@@ -16,7 +16,7 @@ struct SettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Settings")
-                .font(.custom("JetBrainsMono-Regular", size: 16))
+                .font(.custom("InstrumentSerif-Regular", size: 20))
                 .foregroundStyle(isDark ? .white : .primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(18)
