@@ -120,7 +120,7 @@ struct SunnyView: View {
                         }
                     }
                     if sunnyService.isLoading {
-                        TypingIndicator(condition: condition)
+                        TypingIndicator(condition: condition, statusText: sunnyService.toolStatus)
                             .id("typing")
                     }
                 }
@@ -423,6 +423,7 @@ private struct AnimatedSunIcon: View {
 @available(macOS 26.0, *)
 private struct TypingIndicator: View {
     let condition: WeatherCondition
+    var statusText: String?
     @State private var dotOffsets: [CGFloat] = [0, 0, 0]
     @State private var glowPulse = false
 
@@ -455,7 +456,7 @@ private struct TypingIndicator: View {
                 value: glowPulse
             )
 
-            Text("Sunny is thinking...")
+            Text(statusText ?? "Sunny is thinking...")
                 .font(.custom("JetBrainsMono-Regular", size: 10))
                 .foregroundStyle(.white.opacity(0.3))
                 .padding(.leading, 4)

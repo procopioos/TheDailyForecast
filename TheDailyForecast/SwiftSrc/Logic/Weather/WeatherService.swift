@@ -68,12 +68,12 @@ class WeatherService: ObservableObject {
 
     func updateLocation(_ name: String) async {
         await LocationService.shared.updateLocation(name)
-        await refresh()
+        refresh()
     }
 
     func updateLocation(_ name: String, latitude: Double, longitude: Double, country: String = "", fullLocation: String? = nil) async {
         await LocationService.shared.updateLocation(name: name, latitude: latitude, longitude: longitude, country: country, fullLocation: fullLocation)
-        await refresh()
+        refresh()
     }
 
     @MainActor
@@ -92,7 +92,7 @@ class WeatherService: ObservableObject {
             .combineLatest(LocationService.shared.$longitude)
             .sink { [weak self] lat, lon in
                 guard lat != nil, lon != nil else { return }
-                Task { await self?.refresh() }
+                Task { self?.refresh() }
             }
     }
 
