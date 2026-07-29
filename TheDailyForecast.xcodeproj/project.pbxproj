@@ -6,9 +6,6 @@
 	objectVersion = 90;
 	objects = {
 
-/* Begin PBXBuildFile section */
-/* End PBXBuildFile section */
-
 /* Begin PBXFileReference section */
 		000000000000000000000120 /* The Daily Forecast.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "The Daily Forecast.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -76,8 +73,6 @@
 				000000000000000000000010 /* TheDailyForecast */,
 			);
 			name = TheDailyForecast;
-			packageProductDependencies = (
-			);
 			productName = MyApp;
 			productReference = 000000000000000000000120 /* The Daily Forecast.app */;
 			productType = "com.apple.product-type.application";
@@ -297,7 +292,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = Alpha;
+				MARKETING_VERSION = "Beta - ToolCalling";
 				PRODUCT_BUNDLE_IDENTIFIER = com.procopioos.TheDailyForecast;
 				PRODUCT_NAME = "The Daily Forecast";
 				REGISTER_APP_GROUPS = YES;
@@ -343,7 +338,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = Alpha;
+				MARKETING_VERSION = "Beta - ToolCalling";
 				PRODUCT_BUNDLE_IDENTIFIER = com.procopioos.TheDailyForecast;
 				PRODUCT_NAME = "The Daily Forecast";
 				REGISTER_APP_GROUPS = YES;
@@ -379,7 +374,6 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
-
 	};
 	rootObject = 000000000000000000000000 /* Project object */;
 }
