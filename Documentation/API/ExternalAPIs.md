@@ -9,9 +9,10 @@ This document covers all external services and APIs consumed by The Daily Foreca
 1. [Open-Meteo API](#1-open-meteo-api) — Weather Data
 2. [Photon Geocoding API](#2-photon-geocoding-api) — City Search
 3. [Apple CLGeocoder](#3-apple-clgeocoder) — Location Resolution
-4. [LocalLLMClient / Foundation Models](#4-localllmclient--foundation-models) — On-device AI
-5. [Data Flow](#5-data-flow)
-6. [WMO Weather Code Mapping](#6-wmo-weather-code-mapping)
+4. [Foundation Models (Tool Calling)](#4-foundation-models-tool-calling) — On-device AI with tools
+5. [DuckDuckGo Instant Answer API](#5-duckduckgo-instant-answer-api) — Web Search
+6. [Data Flow](#6-data-flow)
+7. [WMO Weather Code Mapping](#7-wmo-weather-code-mapping)
 
 ---
 
@@ -269,21 +270,17 @@ Geocoding failures (no results, network error) are caught and logged. Location s
 
 ---
 
-## 4. LocalLLMClient / Foundation Models
+## 4. Foundation Models (Tool Calling)
 
-On-device AI chat assistant. No network calls — all inference runs locally.
+On-device AI chat assistant with tool calling. AI inference runs locally; tools make external API calls only when needed.
 
-**Source file:** `SunnyService.swift`
+**Source files:** `SunnyService.swift`, `SunnyTools.swift`
 
 ### Dependencies
 
-| Package                              | Purpose                        |
-|--------------------------------------|--------------------------------|
-| `LocalLLMClient`                     | Swift wrapper for local LLMs   |
-| `LocalLLMClientFoundationModels`     | Apple Foundation Models bridge |
-| `FoundationModels` (Apple framework) | On-device LLM inference        |
-| `MLX Swift` (transitive)             | Apple ML framework             |
-| `swift-transformers` (transitive)    | Model loading utilities        |
+| Package                              | Purpose                              |
+|--------------------------------------|--------------------------------------|
+| `FoundationModels` (Apple framework) | On-device LLM inference + tool calling |
 
 ### Platform Requirement
 
@@ -296,14 +293,24 @@ The entire `SunnyService` class and `SunnyView` UI are gated behind this availab
 ### Model Configuration
 
 ```swift
-LLMSession(model: .foundationModels(
-    model: .default,
-    parameter: .init(temperature: 0.7)
-))
+LanguageModelSession(
+    tools: [WebSearchTool(), CityLookupTool(), ChangeLocationTool()],
+    instructions: Self.SYSTEM_PROMPT
+)
 ```
 
 - **Model:** Apple Foundation Models default on-device model
-- **Temperature:** 0.7 (balanced creativity/consistency)
+- **Tools:** Three tools attached at session initialization
+
+### Tools
+
+| Tool               | API Used                  | Purpose                           |
+|--------------------|---------------------------|-----------------------------------|
+| `WebSearchTool`    | DuckDuckGo Instant Answer | Search the web for any topic      |
+| `CityLookupTool`   | Photon (Komoot)           | Find cities by name with coords   |
+| `ChangeLocationTool` | WeatherService (internal) | Switch the app's weather location |
+
+Tools are called autonomously by the model when it determines external information is needed. The `@Generable` macro ensures typed, validated arguments.
 
 ### System Prompt
 
@@ -314,21 +321,22 @@ The LLM is initialized with a detailed system prompt defining "Sunny" as a frien
 - No bullet points, lists, or structured formatting
 - Can access current weather context (temperature, condition, humidity, wind, UV index)
 - Provides outfit, outdoor activity, and lifestyle recommendations based on weather
+- Knows when to use tools: web search for external info, city lookup for locations, change location to switch weather
 
 ### Weather Context Injection
 
-Each conversation turn includes a system message with current weather data:
+Each conversation turn appends weather context to the user prompt:
 
 ```
-Current conditions: Location: Catania, Temperature: 22°C, Condition: Sunny, Humidity: 65%, Wind: 12 km/h, UV Index: 6
+[Current conditions: Location: Catania, Temperature: 22°C, Condition: Sunny, Humidity: 65%, Wind: 12 km/h, UV Index: 6]
 ```
 
-This is appended to the session messages before each `respond(to:)` call.
+This is appended to the prompt string passed to `respond(to:)`.
 
 ### Session Management
 
-- **Lazy initialization:** `LLMSession` is created on first message sent.
-- **Clear history:** `clearHistory()` resets messages and creates a new session.
+- **Lazy initialization:** `LanguageModelSession` is created on first message sent, with tools attached.
+- **Clear history:** `clearHistory()` resets messages and creates a new session with the same tools.
 - **Isolation:** Entire class is `@MainActor`-isolated.
 
 ### Error Handling
@@ -337,7 +345,42 @@ LLM response failures are caught and replaced with a fallback message: *"Sorry, 
 
 ---
 
-## 5. Data Flow
+## 5. DuckDuckGo Instant Answer API
+
+Free, privacy-friendly web search. No API key required. Scrapes DuckDuckGo's HTML endpoint for full search results.
+
+**Used by:** `WebSearchTool` in `SunnyTools.swift`
+
+### Endpoint
+
+```
+POST https://html.duckduckgo.com/html/
+```
+
+### Request
+
+- **Method:** POST (avoids CAPTCHA on GET requests)
+- **Headers:** Safari User-Agent, Referer (`https://duckduckgo.com/`), Content-Type (`application/x-www-form-urlencoded`)
+- **Body:** `q=<query>&b=&kl=`
+
+### Response
+
+Returns a full HTML search results page. Parsed using Swift Regex to extract:
+
+| Selector | Content |
+|----------|---------|
+| `a.result__a` | Result link (href) + title |
+| `a.result__snippet` | Snippet text |
+
+URLs are wrapped in DuckDuckGo redirects (`/l/?uddg=<encoded real URL>`) — decoded to get the real destination.
+
+### Rate Limits
+
+None documented. Uses Safari User-Agent and Referer header to avoid CAPTCHA.
+
+---
+
+## 6. Data Flow
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -388,7 +431,7 @@ LLM response failures are caught and replaced with a fallback message: *"Sorry, 
 
 ---
 
-## 6. WMO Weather Code Mapping
+## 7. WMO Weather Code Mapping
 
 Open-Meteo returns WMO (World Meteorological Organization) numeric weather codes. The app maps these to five visual conditions via `WeatherCondition.from(wmoCode:)`.
 
