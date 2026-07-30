@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import OSLog
 
 struct CityResult: Identifiable {
     let id: Int
@@ -56,10 +57,16 @@ struct PhotonGeometry: Codable {
 class CitySearchService {
     static let shared = CitySearchService()
 
+    private let session: URLSession
+
+    private static let logger = Logger(subsystem: "com.procopioos.TheDailyForecast", category: "CitySearchService")
+
     private let baseURL = "https://photon.komoot.io/api/"
     private var currentTask: Task<[CityResult], Never>?
 
-    private init() {}
+    init(session: URLSession = .shared) {
+        self.session = session
+    }
 
     func search(query: String) async -> [CityResult] {
         currentTask?.cancel()
@@ -82,7 +89,7 @@ class CitySearchService {
             request.setValue("TheDailyForecast/1.0", forHTTPHeaderField: "User-Agent")
 
             do {
-                let (data, _) = try await URLSession.shared.data(for: request)
+                let (data, _) = try await session.data(for: request)
                 let response = try JSONDecoder().decode(PhotonResponse.self, from: data)
                 return response.features.compactMap { self.convertToCityResult($0) }
                     .reduce(into: [CityResult]()) { acc, city in
@@ -91,7 +98,7 @@ class CitySearchService {
                         }
                     }
             } catch {
-                print("City search failed: \(error.localizedDescription)")
+                Self.logger.error("City search failed: \(error.localizedDescription)")
                 return []
             }
         }
@@ -128,3 +135,5 @@ class CitySearchService {
         )
     }
 }
+
+extension CitySearchService: CitySearchServiceProtocol {}

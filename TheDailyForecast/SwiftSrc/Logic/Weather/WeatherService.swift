@@ -1,15 +1,24 @@
 import Combine
 import Foundation
-import SwiftUI
+import OSLog
 
 class WeatherService: ObservableObject {
     static let shared = WeatherService()
 
+    private let session: URLSession
+
     @Published var currentWeather: WeatherData?
     @Published var isChangingLocation = false
+    @Published var errorMessage: String?
+
+    private static let logger = Logger(subsystem: "com.procopioos.TheDailyForecast", category: "WeatherService")
+
+    init(session: URLSession = .shared) {
+        self.session = session
+    }
 
     private let baseURL = "https://api.open-meteo.com/v1/forecast"
-    private var timer: Timer?
+    private var refreshCancellable: AnyCancellable?
     private var locationCancellable: AnyCancellable?
 
     private var apiURL: URL? {
@@ -31,7 +40,7 @@ class WeatherService: ObservableObject {
             throw URLError(.badURL)
         }
 
-        let (data, _) = try await URLSession.shared.data(from: url)
+        let (data, _) = try await session.data(from: url)
         let response = try JSONDecoder().decode(OpenMeteoResponse.self, from: data)
 
         let current = response.current
@@ -54,17 +63,23 @@ class WeatherService: ObservableObject {
 
     func startAutoRefresh(interval: TimeInterval = 300) {
         stopAutoRefresh()
-        observeLocation()
-        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
-            Task {
-                await self?.refresh()
+        refreshCancellable = Timer.publish(every: interval, on: .main, in: .common)
+            .autoconnect()
+            .sink { [weak self] _ in
+                Task { await self?.refresh() }
             }
-        }
+        observeLocation()
     }
 
     func stopAutoRefresh() {
-        timer?.invalidate()
-        timer = nil
+        refreshCancellable?.cancel()
+        refreshCancellable = nil
+        locationCancellable?.cancel()
+        locationCancellable = nil
+    }
+
+    deinit {
+        stopAutoRefresh()
     }
 
     func updateLocation(_ name: String) async {
@@ -82,8 +97,16 @@ class WeatherService: ObservableObject {
         Task {
             do {
                 currentWeather = try await fetchWeather()
+                errorMessage = nil
             } catch {
-                print("Weather fetch failed: \(error.localizedDescription)")
+                Self.logger.error("Weather fetch failed: \(error.localizedDescription)")
+                if let urlError = error as? URLError {
+                    errorMessage = WeatherError.networkFailed(underlying: urlError).errorDescription
+                } else if error is DecodingError {
+                    errorMessage = WeatherError.decodingFailed(underlying: error).errorDescription
+                } else {
+                    errorMessage = WeatherError.unknown(underlying: error).errorDescription
+                }
             }
         }
     }
@@ -112,3 +135,5 @@ class WeatherService: ObservableObject {
         return 0
     }
 }
+
+extension WeatherService: WeatherServiceProtocol {}

@@ -8,6 +8,10 @@ import SwiftUI
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .environmentObject(WeatherService.shared)
+                .environmentObject(LocationService.shared)
+                .environmentObject(SettingsService.shared)
+                .environmentObject(ClockService())
                 .frame(width: 800, height: 600)
         }
         .windowResizability(.contentSize)

@@ -34,7 +34,7 @@ struct SunnyView: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .padding(.horizontal, 24)
-            .shadow(color: condition.shadowColor.opacity(0.3), radius: 20, x: 0, y: 8)
+            .shadow(color: condition.theme.shadowColor.opacity(0.3), radius: 20, x: 0, y: 8)
             .shadow(color: .black.opacity(0.15), radius: 5, x: 0, y: 2)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -54,7 +54,7 @@ struct SunnyView: View {
             Rectangle()
                 .fill(
                     LinearGradient(
-                        colors: condition.panelGradientColors,
+                        colors: condition.theme.panelGradientColors,
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -64,7 +64,7 @@ struct SunnyView: View {
             Rectangle()
                 .stroke(
                     LinearGradient(
-                        colors: [.white.opacity(0.15), .clear, condition.panelColor.opacity(0.1)],
+                        colors: [.white.opacity(0.15), .clear, condition.theme.panelColor.opacity(0.1)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
@@ -77,7 +77,7 @@ struct SunnyView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            SunIcon(color: condition.sunIconColor)
+            SunIcon(color: condition.theme.sunIconColor)
 
             Text("Sunny")
                 .font(.custom("Lastik", size: 16))
@@ -238,13 +238,13 @@ struct SunnyView: View {
                 RoundedRectangle(cornerRadius: 12)
                     .fill(
                         LinearGradient(
-                            colors: condition.bubbleGradientColors,
+                            colors: condition.theme.bubbleGradientColors,
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
                     )
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.08), lineWidth: 0.5))
-                    .shadow(color: condition.panelColor.opacity(0.1), radius: 4, x: 0, y: 2)
+                    .shadow(color: condition.theme.panelColor.opacity(0.1), radius: 4, x: 0, y: 2)
             )
     }
 
@@ -257,19 +257,9 @@ struct SunnyView: View {
             return Text(content)
         }
         for run in attributed.runs where run.attributes.link != nil {
-            attributed[run.range].foregroundColor = linkColor(for: condition)
+            attributed[run.range].foregroundColor = condition.theme.linkColor
         }
         return Text(attributed)
-    }
-
-    private func linkColor(for condition: WeatherCondition) -> Color {
-        switch condition {
-        case .sunny: Color(red: 1, green: 0.75, blue: 0.2)
-        case .cloudy: Color(red: 1, green: 0.85, blue: 0.3)
-        case .rainy: Color(red: 1, green: 0.65, blue: 0.15)
-        case .snowy: Color(red: 0.1, green: 0.3, blue: 0.7)
-        case .stormy: Color(red: 1, green: 0.8, blue: 0.1)
-        }
     }
 
     // MARK: - Input Bar
@@ -296,7 +286,7 @@ struct SunnyView: View {
                     .frame(width: 26, height: 26)
                     .background(
                         Circle()
-                            .fill(canSend ? condition.sendButtonColor : .white.opacity(0.08))
+                            .fill(canSend ? condition.theme.sendButtonColor : .white.opacity(0.08))
                     )
                     .scaleEffect(inputPressed ? 0.88 : 1)
             }
@@ -309,7 +299,7 @@ struct SunnyView: View {
         .background {
             ZStack {
                 Rectangle().fill(.ultraThinMaterial)
-                condition.panelColor.opacity(0.15)
+                condition.theme.panelColor.opacity(0.15)
             }
         }
         .overlay(
@@ -420,7 +410,7 @@ private struct TypingIndicator: View {
                     .fill(.white.opacity(0.06))
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.06), lineWidth: 0.5))
             )
-            .shadow(color: condition.panelColor.opacity(glowPulse ? 0.25 : 0.05), radius: 6)
+            .shadow(color: condition.theme.panelColor.opacity(glowPulse ? 0.25 : 0.05), radius: 6)
             .animation(
                 .easeInOut(duration: 1.5).repeatForever(autoreverses: true),
                 value: glowPulse
@@ -440,57 +430,3 @@ private struct TypingIndicator: View {
     }
 }
 
-// MARK: - WeatherCondition Helpers
-
-@available(macOS 26.0, *)
-private extension WeatherCondition {
-    var panelGradientColors: [Color] {
-        switch self {
-        case .sunny: [.cyan.opacity(0.3), .blue.opacity(0.2), .clear]
-        case .cloudy: [.gray.opacity(0.3), .gray.opacity(0.15), .clear]
-        case .rainy: [.indigo.opacity(0.3), .teal.opacity(0.2), .clear]
-        case .snowy: [.cyan.opacity(0.2), .white.opacity(0.15), .clear]
-        case .stormy: [.indigo.opacity(0.35), .purple.opacity(0.2), .clear]
-        }
-    }
-
-    var bubbleGradientColors: [Color] {
-        switch self {
-        case .sunny: [.cyan.opacity(0.2), .blue.opacity(0.12)]
-        case .cloudy: [.gray.opacity(0.2), .gray.opacity(0.1)]
-        case .rainy: [.indigo.opacity(0.2), .teal.opacity(0.12)]
-        case .snowy: [.cyan.opacity(0.15), .white.opacity(0.1)]
-        case .stormy: [.indigo.opacity(0.25), .purple.opacity(0.15)]
-        }
-    }
-
-    var sunIconColor: Color {
-        switch self {
-        case .sunny: .yellow
-        case .cloudy: .white.opacity(0.6)
-        case .rainy: .white.opacity(0.5)
-        case .snowy: .white.opacity(0.6)
-        case .stormy: .white.opacity(0.4)
-        }
-    }
-
-    var sendButtonColor: Color {
-        switch self {
-        case .sunny: .cyan.opacity(0.5)
-        case .cloudy: .gray.opacity(0.4)
-        case .rainy: .indigo.opacity(0.5)
-        case .snowy: .cyan.opacity(0.4)
-        case .stormy: .indigo.opacity(0.5)
-        }
-    }
-
-    var shadowColor: Color {
-        switch self {
-        case .sunny: .cyan
-        case .cloudy: .gray
-        case .rainy: .indigo
-        case .snowy: .cyan
-        case .stormy: .purple
-        }
-    }
-}

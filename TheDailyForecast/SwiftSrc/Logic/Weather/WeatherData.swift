@@ -1,6 +1,6 @@
 import Foundation
 
-struct WeatherData {
+struct WeatherData: Sendable {
     let temperature: Double
     let humidity: Int
     let windSpeed: Double
@@ -8,4 +8,13 @@ struct WeatherData {
     let condition: WeatherCondition
     let locationTimeString: String
     let locationHour: Int
+
+    func formattedTemperature(unit: TemperatureUnit) -> String {
+        switch unit {
+        case .celsius:
+            "\(Int(temperature))°C"
+        case .fahrenheit:
+            "\(Int(temperature * 9 / 5 + 32))°F"
+        }
+    }
 }

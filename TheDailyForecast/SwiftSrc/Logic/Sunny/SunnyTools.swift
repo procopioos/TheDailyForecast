@@ -1,8 +1,11 @@
 import Foundation
 internal import FoundationModels
+import OSLog
 
 @available(macOS 26.0, *)
 struct WebSearchTool: Tool {
+    private static let logger = Logger(subsystem: "com.procopioos.TheDailyForecast", category: "Sunny")
+
     let name = "webSearch"
     let description = "Search the web for any topic including news, events, restaurants, local businesses, places, attractions, or anything requiring up-to-date or location-specific information."
 
@@ -13,13 +16,13 @@ struct WebSearchTool: Tool {
     }
 
     func call(arguments: Arguments) async throws -> String {
-        print("[Sunny] WebSearchTool called with query: \(arguments.query)")
+        Self.logger.info("WebSearchTool called with query: \(arguments.query)")
         await MainActor.run { SunnyService.shared.toolStatus = "Searching the web..." }
 
         let results = await Self.search(query: arguments.query)
 
         if results.isEmpty {
-            print("[Sunny] WebSearchTool returned no results")
+            Self.logger.info("WebSearchTool returned no results")
             await MainActor.run { SunnyService.shared.toolStatus = nil }
             return "No results found for '\(arguments.query)'. Try rephrasing your search."
         }
@@ -31,7 +34,7 @@ struct WebSearchTool: Tool {
             return parts.joined(separator: "\n")
         }.joined(separator: "\n\n")
 
-        print("[Sunny] WebSearchTool returned \(results.count) results")
+        Self.logger.info("WebSearchTool returned \(results.count) results")
         await MainActor.run { SunnyService.shared.toolStatus = nil }
         return formatted
     }
@@ -136,6 +139,8 @@ struct WebSearchTool: Tool {
 
 @available(macOS 26.0, *)
 struct CityLookupTool: Tool {
+    private static let logger = Logger(subsystem: "com.procopioos.TheDailyForecast", category: "Sunny")
+
     let name = "lookupCity"
     let description = "Search for cities around the world by name. Returns matching city names with their region and country. Use this when the user asks about a specific city or wants to find a location. Always cite your sources (with links!)"
 
@@ -146,13 +151,13 @@ struct CityLookupTool: Tool {
     }
 
     func call(arguments: Arguments) async throws -> String {
-        print("[Sunny] CityLookupTool called with cityName: \(arguments.cityName)")
+        Self.logger.info("CityLookupTool called with cityName: \(arguments.cityName)")
         await MainActor.run { SunnyService.shared.toolStatus = "Looking up city..." }
 
         let results = await CitySearchService.shared.search(query: arguments.cityName)
 
         if results.isEmpty {
-            print("[Sunny] CityLookupTool returned no results")
+            Self.logger.info("CityLookupTool returned no results")
             await MainActor.run { SunnyService.shared.toolStatus = nil }
             return "No cities found matching '\(arguments.cityName)'."
         }
@@ -167,7 +172,7 @@ struct CityLookupTool: Tool {
             return "\(display) (lat: \(city.latitude), lon: \(city.longitude))"
         }.joined(separator: "\n")
 
-        print("[Sunny] CityLookupTool found \(results.count) cities")
+        Self.logger.info("CityLookupTool found \(results.count) cities")
         await MainActor.run { SunnyService.shared.toolStatus = nil }
         return "Found cities:\n\(formatted)"
     }
@@ -175,6 +180,8 @@ struct CityLookupTool: Tool {
 
 @available(macOS 26.0, *)
 struct ChangeLocationTool: Tool {
+    private static let logger = Logger(subsystem: "com.procopioos.TheDailyForecast", category: "Sunny")
+
     let name = "changeLocation"
     let description = "Change the app's displayed weather location to a specific city. Use this when the user wants to switch to a different city's weather. Provide the city name, coordinates, and country."
 
@@ -194,7 +201,7 @@ struct ChangeLocationTool: Tool {
     }
 
     func call(arguments: Arguments) async throws -> String {
-        print("[Sunny] ChangeLocationTool called: \(arguments.name), \(arguments.latitude), \(arguments.longitude)")
+        Self.logger.info("ChangeLocationTool called: \(arguments.name), \(arguments.latitude), \(arguments.longitude)")
         await MainActor.run { SunnyService.shared.toolStatus = "Changing location..." }
 
         let shouldSkip: Bool = await MainActor.run {
@@ -207,7 +214,7 @@ struct ChangeLocationTool: Tool {
             return false
         }
         if shouldSkip {
-            print("[Sunny] ChangeLocationTool: already at \(arguments.name), skipping")
+            Self.logger.info("ChangeLocationTool: already at \(arguments.name), skipping")
             await MainActor.run { SunnyService.shared.toolStatus = nil }
             return "Already showing weather for \(arguments.name)."
         }
@@ -227,13 +234,13 @@ struct ChangeLocationTool: Tool {
         }
 
         await MainActor.run {
-            var config = SettingMan.shared.config
+            var config = SettingsService.shared.config
             config.city = arguments.name
             config.latitude = arguments.latitude
             config.longitude = arguments.longitude
             config.country = arguments.country
             config.locationName = arguments.country.isEmpty ? arguments.name : "\(arguments.name), \(arguments.country)"
-            SettingMan.shared.config = config
+            SettingsService.shared.config = config
         }
 
         try? await Task.sleep(nanoseconds: 2_000_000_000)
@@ -243,7 +250,7 @@ struct ChangeLocationTool: Tool {
             ? arguments.name
             : "\(arguments.name), \(arguments.country)"
 
-        print("[Sunny] ChangeLocationTool completed: \(locationDisplay)")
+        Self.logger.info("ChangeLocationTool completed: \(locationDisplay)")
         await MainActor.run { SunnyService.shared.toolStatus = nil }
         return "Location changed to \(locationDisplay). The weather will update shortly."
     }

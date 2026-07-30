@@ -3,7 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) var colorScheme
-    @ObservedObject private var settingMan = SettingMan.shared
+    @EnvironmentObject private var settingsService: SettingsService
 
     private var isDark: Bool {
         colorScheme == .dark
@@ -107,7 +107,7 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                     .onChange(of: selectedUnit) { _, newUnit in
-                        settingMan.config.temperatureUnit = newUnit
+                        settingsService.config.temperatureUnit = newUnit
                     }
                 }
             }
@@ -117,14 +117,14 @@ struct SettingsView: View {
 
             HStack {
                 Button {
-                    settingMan.resetToDefaults()
+                    settingsService.resetToDefaults()
                     isSelecting = true
-                    searchText = settingMan.config.city
+                    searchText = settingsService.config.city
                     selectedCity = nil
-                    selectedUnit = settingMan.config.temperatureUnit
+                    selectedUnit = settingsService.config.temperatureUnit
                     searchResults = []
                     Task {
-                        await WeatherService.shared.updateLocation(settingMan.config.city)
+                        await WeatherService.shared.updateLocation(settingsService.config.city)
                     }
                 } label: {
                     Text("Reset")
@@ -151,8 +151,8 @@ struct SettingsView: View {
         .frame(width: 400, height: 350)
         .onAppear {
             isSelecting = true
-            searchText = settingMan.config.city
-            selectedUnit = settingMan.config.temperatureUnit
+            searchText = settingsService.config.city
+            selectedUnit = settingsService.config.temperatureUnit
         }
         .onDisappear {
             searchTask?.cancel()
@@ -188,20 +188,20 @@ struct SettingsView: View {
         guard !trimmedText.isEmpty else { return }
 
         if let city = selectedCity {
-            settingMan.config.city = city.displayName
-            settingMan.config.latitude = city.latitude
-            settingMan.config.longitude = city.longitude
-            settingMan.config.locationName = city.displayName
-            settingMan.config.country = city.country
+            settingsService.config.city = city.displayName
+            settingsService.config.latitude = city.latitude
+            settingsService.config.longitude = city.longitude
+            settingsService.config.locationName = city.displayName
+            settingsService.config.country = city.country
             Task {
                 await WeatherService.shared.updateLocation(city.name, latitude: city.latitude, longitude: city.longitude, country: city.country, fullLocation: city.displayName)
             }
-        } else if trimmedText != settingMan.config.city {
-            settingMan.config.city = trimmedText
-            settingMan.config.latitude = nil
-            settingMan.config.longitude = nil
-            settingMan.config.locationName = nil
-            settingMan.config.country = nil
+        } else if trimmedText != settingsService.config.city {
+            settingsService.config.city = trimmedText
+            settingsService.config.latitude = nil
+            settingsService.config.longitude = nil
+            settingsService.config.locationName = nil
+            settingsService.config.country = nil
             Task {
                 await WeatherService.shared.updateLocation(trimmedText)
             }
@@ -211,4 +211,5 @@ struct SettingsView: View {
 
 #Preview {
     SettingsView()
+        .environmentObject(MockSettingsService())
 }

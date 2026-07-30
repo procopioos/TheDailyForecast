@@ -1,5 +1,5 @@
 //
-//  settingMan.swift
+//  SettingsService.swift
 //  TheDailyForecast
 //
 //  Created by Simone Procopio on 21/07/2026.
@@ -7,39 +7,32 @@
 
 import Combine
 import Foundation
+import OSLog
 
-enum TemperatureUnit: String, Codable, CaseIterable {
-    case celsius
-    case fahrenheit
-
-    var symbol: String {
-        switch self {
-        case .celsius: "°C"
-        case .fahrenheit: "°F"
-        }
-    }
-}
-
-struct AppConfig: Codable {
+struct AppConfig: Codable, Sendable {
     var city: String
     var temperatureUnit: TemperatureUnit
     var latitude: Double?
     var longitude: Double?
     var locationName: String?
     var country: String?
+    var refreshInterval: TimeInterval
 
     static let `default` = AppConfig(
         city: "New York",
-        temperatureUnit: .celsius
+        temperatureUnit: .celsius,
+        refreshInterval: 300
     )
 }
 
-class SettingMan: ObservableObject {
-    static let shared = SettingMan()
+class SettingsService: ObservableObject {
+    static let shared = SettingsService()
 
     @Published var config: AppConfig {
         didSet { save() }
     }
+
+    private static let logger = Logger(subsystem: "com.procopioos.TheDailyForecast", category: "Settings")
 
     private let fileName = "config.json"
 
@@ -49,23 +42,23 @@ class SettingMan: ObservableObject {
         return dir.appendingPathComponent(fileName)
     }
 
-    private init() {
+    init() {
         config = AppConfig.default
-        config = SettingMan.loadConfig(from: fileURL) ?? AppConfig.default
+        config = SettingsService.loadConfig(from: fileURL) ?? AppConfig.default
     }
 
     private static func loadConfig(from url: URL) -> AppConfig? {
         guard FileManager.default.fileExists(atPath: url.path) else {
-            print("No config file found, using defaults")
+            Self.logger.info("No config file found, using defaults")
             return nil
         }
         do {
             let data = try Data(contentsOf: url)
             let config = try JSONDecoder().decode(AppConfig.self, from: data)
-            print("Config loaded: city=\(config.city), unit=\(config.temperatureUnit.rawValue)")
+            Self.logger.info("Config loaded: city=\(config.city), unit=\(config.temperatureUnit.rawValue)")
             return config
         } catch {
-            print("Failed to load config, using defaults: \(error.localizedDescription)")
+            Self.logger.warning("Failed to load config, using defaults: \(error.localizedDescription)")
             return nil
         }
     }
@@ -77,14 +70,12 @@ class SettingMan: ObservableObject {
         }
 
         do {
-            let data = try JSONEncoder().encode(config)
-            let formatted = try JSONSerialization.data(
-                withJSONObject: JSONSerialization.jsonObject(with: data),
-                options: [.prettyPrinted, .sortedKeys]
-            )
-            try formatted.write(to: fileURL, options: .atomic)
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            let data = try encoder.encode(config)
+            try data.write(to: fileURL, options: .atomic)
         } catch {
-            print("Failed to save config: \(error.localizedDescription)")
+            Self.logger.error("Failed to save config: \(error.localizedDescription)")
         }
     }
 
@@ -92,3 +83,5 @@ class SettingMan: ObservableObject {
         config = AppConfig.default
     }
 }
+
+extension SettingsService: SettingsServiceProtocol {}

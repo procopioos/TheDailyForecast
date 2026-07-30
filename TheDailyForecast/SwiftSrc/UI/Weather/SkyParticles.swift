@@ -192,10 +192,8 @@ struct SkyParticles: View {
                     let y = geo.size.height * (0.25 + Double(i % 5) * 0.14)
                     let w = CGFloat(280 + (i % 3) * 120)
                     let h = CGFloat(90 + (i % 2) * 35)
-                    let fogColor = condition == .rainy
-                        ? Color(red: 0.28, green: 0.3, blue: 0.38)
-                        : Color(red: 0.12, green: 0.1, blue: 0.18)
-                    let baseOpacity: Double = condition == .rainy ? 0.06 : 0.10
+                    let fogColor = condition.theme.fogColor
+                    let baseOpacity = condition.theme.fogBaseOpacity
 
                     Ellipse()
                         .fill(fogColor.opacity(baseOpacity))
@@ -401,21 +399,6 @@ private struct ParticleSystem {
                 phase: Double.random(in: 0 ... 1000, using: &rng)
             )
         }
-    }
-}
-
-private struct SeededRandomNumberGenerator: RandomNumberGenerator {
-    private var state: UInt64
-
-    init(seed: UInt64) {
-        state = seed
-    }
-
-    mutating func next() -> UInt64 {
-        state ^= state << 13
-        state ^= state >> 7
-        state ^= state << 17
-        return state
     }
 }
 
