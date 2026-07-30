@@ -4,11 +4,11 @@ internal import FoundationModels
 @available(macOS 26.0, *)
 struct WebSearchTool: Tool {
     let name = "webSearch"
-    let description = "Search the web for information about any topic, including news, events, general knowledge, or anything beyond current weather data."
+    let description = "Search the web for any topic including news, events, restaurants, local businesses, places, attractions, or anything requiring up-to-date or location-specific information."
 
     @Generable
     struct Arguments {
-        @Guide(description: "The search query")
+        @Guide(description: "The search query — be specific and include intent keywords. For news add 'news', for events add 'events', for attractions add 'things to do' or 'attractions'. Include the city name when relevant.")
         var query: String
     }
 
@@ -219,6 +219,10 @@ struct ChangeLocationTool: Tool {
             country: arguments.country,
             fullLocation: arguments.country.isEmpty ? arguments.name : "\(arguments.name), \(arguments.country)"
         )
+
+        await MainActor.run {
+            SunnyService.shared.clearHistory()
+        }
 
         let locationDisplay = arguments.country.isEmpty
             ? arguments.name

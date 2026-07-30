@@ -48,7 +48,7 @@ class SunnyService: ObservableObject {
         do {
             let prompt: String
             if !context.isEmpty {
-                prompt = "\(message)\n\n[Current conditions: \(context)]"
+                prompt = "\(message)\n\n[Weather at your location: \(context)]"
             } else {
                 prompt = message
             }
@@ -76,14 +76,13 @@ class SunnyService: ObservableObject {
     private func trimTranscriptIfNeeded() {
         guard let session else { return }
         let entries = session.transcript
-        guard entries.count > 12 else { return }
-        let recentEntries = Array(entries.suffix(12))
-        let trimmedTranscript = Transcript(entries: recentEntries)
+        guard entries.count > 30 else { return }
+        let entriesArray = Array(entries)
+        let trimmedTranscript = Transcript(entries: Array(entriesArray.prefix(1) + entriesArray.suffix(24)))
         self.session = LanguageModelSession(
             tools: [WebSearchTool(), CityLookupTool(), ChangeLocationTool()],
             transcript: trimmedTranscript
         )
-        print("[Sunny] Transcript trimmed: \(entries.count) → 12 entries")
     }
 
     private func buildWeatherContext(weather: WeatherData?, locationName: String?) -> String {
@@ -127,9 +126,23 @@ class SunnyService: ObservableObject {
         - You have a web search tool. Use it whenever the user requests current events, news, live information, or facts that require up-to-date knowledge. Never answer from memory if freshness matters.
         - You have a city lookup tool. Only use it when you need to verify or locate a city explicitly mentioned by the user.
         - You have a weather location change tool. Call this tool ONLY when the user explicitly asks to change or switch the weather location.
+        - After a tool returns a result, acknowledge it naturally in your response and wait for the user's next message. Never continue calling tools unprompted or return raw tool output as your response.
         - Never assume a tool has already been called.
         - Never assume tool results exist until they have been returned.
         - If a required tool fails or returns no data, explain that you couldn't retrieve the information instead of guessing.
+
+        Web search queries:
+        - Craft specific, targeted search queries — do not search for just a city name alone.
+        - When the user asks about news, search for "<city> news 2026".
+        - When the user asks about things to do or what's happening, search for "<city> attractions events 2026" or "<city> things to do 2026".
+        - Any request for specific places, restaurants, cafes, shops, attractions, or local businesses MUST use the web search tool. Do not answer from memory or invent establishments.
+        - If the user asks for recommendations about a specific city or area, search for it.
+        - Match the query to the user's intent rather than searching broadly.
+        - The weather data in the context is for the user's current location, which may differ from any city the user asks about. Do not conflate them.
+
+        When to search vs. when to answer:
+        - Answer from your knowledge for general facts, explanations, concepts, and advice.
+        - Use web search for anything location-specific, time-sensitive, or dynamic: news, events, restaurant names, business hours, attraction listings, current prices, and similar.
 
         Conversation:
         - If the user simply says "Hi", "Hello", or another greeting, reply with a friendly greeting and invite them to continue.
