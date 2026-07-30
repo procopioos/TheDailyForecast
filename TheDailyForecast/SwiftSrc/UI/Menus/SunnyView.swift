@@ -200,7 +200,7 @@ struct SunnyView: View {
             if message.role == .assistant {
                 AssistantBubble(content: message.content, condition: condition)
             } else {
-                UserBubble(content: message.content)
+                UserBubble(content: message.content, condition: condition)
             }
 
             if message.role == .assistant {
@@ -209,8 +209,8 @@ struct SunnyView: View {
         }
     }
 
-    private func UserBubble(content: String) -> some View {
-        markdownText(content)
+    private func UserBubble(content: String, condition: WeatherCondition) -> some View {
+        markdownText(content, condition: condition)
             .font(.custom("JetBrainsMono-Regular", size: 12))
             .foregroundStyle(.white)
             .padding(.horizontal, 10)
@@ -229,7 +229,7 @@ struct SunnyView: View {
     }
 
     private func AssistantBubble(content: String, condition: WeatherCondition) -> some View {
-        markdownText(content)
+        markdownText(content, condition: condition)
             .font(.custom("JetBrainsMono-Regular", size: 12))
             .foregroundStyle(.white)
             .padding(.horizontal, 10)
@@ -250,47 +250,26 @@ struct SunnyView: View {
 
     // MARK: - Markdown
 
-    private func markdownText(_ text: String) -> Text {
-        let segments = parseBoldMarkdown(text)
-        var result = Text("")
-        for segment in segments {
-            if segment.isBold {
-                result = result + Text(segment.text).bold()
-            } else {
-                result = result + Text(segment.text)
-            }
+    private func markdownText(_ content: String, condition: WeatherCondition) -> Text {
+        var options = AttributedString.MarkdownParsingOptions()
+        options.interpretedSyntax = .inlineOnly
+        guard var attributed = try? AttributedString(markdown: content, options: options) else {
+            return Text(content)
         }
-        return result
+        for run in attributed.runs where run.attributes.link != nil {
+            attributed[run.range].foregroundColor = linkColor(for: condition)
+        }
+        return Text(attributed)
     }
 
-    private func parseBoldMarkdown(_ text: String) -> [MarkdownSegment] {
-        var segments: [MarkdownSegment] = []
-        var remaining = text
-
-        while let boldRange = remaining.range(of: "**") {
-            let before = String(remaining[remaining.startIndex ..< boldRange.lowerBound])
-            if !before.isEmpty {
-                segments.append(MarkdownSegment(text: before, isBold: false))
-            }
-
-            let afterFirstBold = String(remaining[boldRange.upperBound...])
-            if let endBoldRange = afterFirstBold.range(of: "**") {
-                let boldText = String(afterFirstBold[afterFirstBold.startIndex ..< endBoldRange.lowerBound])
-                if !boldText.isEmpty {
-                    segments.append(MarkdownSegment(text: boldText, isBold: true))
-                }
-                remaining = String(afterFirstBold[endBoldRange.upperBound...])
-            } else {
-                segments.append(MarkdownSegment(text: "**\(afterFirstBold)", isBold: false))
-                remaining = ""
-            }
+    private func linkColor(for condition: WeatherCondition) -> Color {
+        switch condition {
+        case .sunny: Color(red: 1, green: 0.75, blue: 0.2)
+        case .cloudy: Color(red: 1, green: 0.85, blue: 0.3)
+        case .rainy: Color(red: 1, green: 0.65, blue: 0.15)
+        case .snowy: Color(red: 0.1, green: 0.3, blue: 0.7)
+        case .stormy: Color(red: 1, green: 0.8, blue: 0.1)
         }
-
-        if !remaining.isEmpty {
-            segments.append(MarkdownSegment(text: remaining, isBold: false))
-        }
-
-        return segments
     }
 
     // MARK: - Input Bar
@@ -351,15 +330,6 @@ struct SunnyView: View {
             await sunnyService.send(message: text, weather: weatherData, locationName: locationName)
         }
     }
-}
-
-// MARK: - Markdown Segment
-
-@available(macOS 26.0, *)
-private struct MarkdownSegment: Identifiable {
-    let id = UUID()
-    let text: String
-    let isBold: Bool
 }
 
 // MARK: - Sun Icon (Animated)
