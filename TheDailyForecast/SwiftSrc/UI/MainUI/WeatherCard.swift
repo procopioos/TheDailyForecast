@@ -7,6 +7,7 @@ struct WeatherCard: View {
     @State private var clockTimer: Timer?
     @State private var displayHour: Int = 12
     @State private var displayMinute: Int = 0
+    @ObservedObject private var weatherService = WeatherService.shared
     @ObservedObject private var locationService = LocationService.shared
     @ObservedObject private var settingMan = SettingMan.shared
 
@@ -151,7 +152,11 @@ struct WeatherCard: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
             .padding(.trailing, 48)
+
+            LocationChangeOverlay(condition: condition)
+                .opacity(weatherService.isChangingLocation ? 1 : 0)
         }
+        .animation(.easeInOut(duration: 0.3), value: weatherService.isChangingLocation)
         .onAppear {
             syncLocationTime()
             clockTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
@@ -197,5 +202,37 @@ struct WeatherCard: View {
             displayMinute = 0
             displayHour = (displayHour + 1) % 24
         }
+    }
+}
+
+private struct LocationChangeOverlay: View {
+    let condition: WeatherCondition
+    @State private var pulse = false
+
+    var body: some View {
+        ZStack {
+            Color.black
+                .ignoresSafeArea()
+
+            VStack(spacing: 16) {
+                Image(systemName: "location.fill")
+                    .font(.system(size: 36))
+                    .foregroundStyle(condition.textColor)
+                    .scaleEffect(pulse ? 1.15 : 0.85)
+                    .animation(
+                        .easeInOut(duration: 1.2).repeatForever(autoreverses: true),
+                        value: pulse
+                    )
+
+                Text("I am changing your location...")
+                    .font(.custom("Lastik", size: 28))
+                    .foregroundStyle(condition.textColor)
+
+                Text("Stand by as the magic happens")
+                    .font(.custom("JetBrainsMono-Regular", size: 14))
+                    .foregroundStyle(condition.secondaryTextColor)
+            }
+        }
+        .onAppear { pulse = true }
     }
 }

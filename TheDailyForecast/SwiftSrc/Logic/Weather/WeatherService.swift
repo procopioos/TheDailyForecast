@@ -6,6 +6,7 @@ class WeatherService: ObservableObject {
     static let shared = WeatherService()
 
     @Published var currentWeather: WeatherData?
+    @Published var isChangingLocation = false
 
     private let baseURL = "https://api.open-meteo.com/v1/forecast"
     private var timer: Timer?

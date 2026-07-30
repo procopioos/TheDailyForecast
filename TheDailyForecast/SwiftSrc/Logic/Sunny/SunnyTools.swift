@@ -212,6 +212,8 @@ struct ChangeLocationTool: Tool {
             return "Already showing weather for \(arguments.name)."
         }
 
+        await MainActor.run { WeatherService.shared.isChangingLocation = true }
+
         await WeatherService.shared.updateLocation(
             arguments.name,
             latitude: arguments.latitude,
@@ -223,6 +225,19 @@ struct ChangeLocationTool: Tool {
         await MainActor.run {
             SunnyService.shared.clearHistory()
         }
+
+        await MainActor.run {
+            var config = SettingMan.shared.config
+            config.city = arguments.name
+            config.latitude = arguments.latitude
+            config.longitude = arguments.longitude
+            config.country = arguments.country
+            config.locationName = arguments.country.isEmpty ? arguments.name : "\(arguments.name), \(arguments.country)"
+            SettingMan.shared.config = config
+        }
+
+        try? await Task.sleep(nanoseconds: 2_000_000_000)
+        await MainActor.run { WeatherService.shared.isChangingLocation = false }
 
         let locationDisplay = arguments.country.isEmpty
             ? arguments.name

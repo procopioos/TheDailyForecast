@@ -270,7 +270,7 @@
 				CODE_SIGN_ENTITLEMENTS = TheDailyForecast/TheDailyForecast.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 17;
+				CURRENT_PROJECT_VERSION = 30;
 				DEVELOPMENT_TEAM = FT2B2LBC3Q;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_PREVIEWS = YES;
@@ -316,7 +316,7 @@
 				CODE_SIGN_ENTITLEMENTS = TheDailyForecast/TheDailyForecast.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 17;
+				CURRENT_PROJECT_VERSION = 30;
 				DEVELOPMENT_TEAM = FT2B2LBC3Q;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_PREVIEWS = YES;
