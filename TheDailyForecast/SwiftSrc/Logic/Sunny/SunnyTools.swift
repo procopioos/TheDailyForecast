@@ -137,7 +137,7 @@ struct WebSearchTool: Tool {
 @available(macOS 26.0, *)
 struct CityLookupTool: Tool {
     let name = "lookupCity"
-    let description = "Search for cities around the world by name. Returns matching city names with their region and country. Use this when the user asks about a specific city or wants to find a location."
+    let description = "Search for cities around the world by name. Returns matching city names with their region and country. Use this when the user asks about a specific city or wants to find a location. Always cite your sources (with links!)"
 
     @Generable
     struct Arguments {
