@@ -85,7 +85,7 @@ struct SettingsView: View {
                             .frame(maxHeight: 200)
                             .background {
                                 RoundedRectangle(cornerRadius: 6)
-                                    .fill(.black.opacity(0.85))
+                                    .fill(isDark ? Color.white.opacity(0.15) : Color.black.opacity(0.08))
                             }
                             .overlay {
                                 RoundedRectangle(cornerRadius: 6)

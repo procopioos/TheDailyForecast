@@ -11,7 +11,11 @@ class SunnyService: ObservableObject {
     @Published var isLoading = false
     @Published var toolStatus: String?
 
+    private static let defaultTools: [any Tool] = [WebSearchTool(), CityLookupTool(), ChangeLocationTool()]
+    private static let locationChangeCooldown: TimeInterval = 10
+
     private var session: LanguageModelSession?
+    private var lastLocationChangeAt: Date?
 
     struct ChatMessage: Identifiable {
         let id = UUID()
@@ -24,12 +28,21 @@ class SunnyService: ObservableObject {
 
     private init() {}
 
+    func canChangeLocation() -> Bool {
+        guard let last = lastLocationChangeAt else { return true }
+        return Date().timeIntervalSince(last) >= Self.locationChangeCooldown
+    }
+
+    func recordLocationChange() {
+        lastLocationChangeAt = Date()
+    }
+
     private func ensureSession() -> LanguageModelSession {
         if let existing = session {
             return existing
         }
         let newSession = LanguageModelSession(
-            tools: [WebSearchTool(), CityLookupTool(), ChangeLocationTool()],
+            tools: Self.defaultTools,
             instructions: Self.SYSTEM_PROMPT
         )
         session = newSession
@@ -43,7 +56,8 @@ class SunnyService: ObservableObject {
 
         let session = ensureSession()
 
-        let context = buildWeatherContext(weather: weather, locationName: locationName)
+        let contextWeather = await WeatherService.shared.currentWeatherForContext() ?? weather
+        let context = buildWeatherContext(weather: contextWeather, locationName: locationName)
 
         do {
             let prompt: String
@@ -65,14 +79,6 @@ class SunnyService: ObservableObject {
         toolStatus = nil
     }
 
-    func clearHistory() {
-        messages.removeAll()
-        session = LanguageModelSession(
-            tools: [WebSearchTool(), CityLookupTool(), ChangeLocationTool()],
-            instructions: Self.SYSTEM_PROMPT
-        )
-    }
-
     private func trimTranscriptIfNeeded() {
         guard let session else { return }
         let entries = session.transcript
@@ -80,7 +86,7 @@ class SunnyService: ObservableObject {
         let entriesArray = Array(entries)
         let trimmedTranscript = Transcript(entries: Array(entriesArray.prefix(1) + entriesArray.suffix(24)))
         self.session = LanguageModelSession(
-            tools: [WebSearchTool(), CityLookupTool(), ChangeLocationTool()],
+            tools: Self.defaultTools,
             transcript: trimmedTranscript
         )
     }
@@ -121,11 +127,13 @@ class SunnyService: ObservableObject {
         - Never assume any contextual information exists unless it is explicitly present in the conversation or supplied by the application.
         - If contextual information is unavailable, say so naturally instead of inventing or estimating it.
         - Never pretend you know the user's location, weather, local time, or personal information.
+        - The [Weather at your location] block in the user's most recent message is the authoritative source of the current location and weather. Earlier blocks may describe a previous location and are outdated. Always trust the most recent block.
 
         Tools:
         - You have a web search tool. Use it whenever the user requests current events, news, live information, or facts that require up-to-date knowledge. Never answer from memory if freshness matters.
         - You have a city lookup tool. Only use it when you need to verify or locate a city explicitly mentioned by the user.
         - You have a weather location change tool. Call this tool ONLY when the user explicitly asks to change or switch the weather location.
+        - Once you call the weather location change tool, the change is complete and permanent. Never call it again unless the user explicitly asks to change the location in their latest message. Never call it to verify, confirm, correct, or revert a previous change.
         - After a tool returns a result, acknowledge it naturally in your response and wait for the user's next message. Never continue calling tools unprompted or return raw tool output as your response.
         - Never assume a tool has already been called.
         - Never assume tool results exist until they have been returned.

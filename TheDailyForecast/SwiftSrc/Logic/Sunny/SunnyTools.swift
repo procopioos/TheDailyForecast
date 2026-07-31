@@ -47,35 +47,66 @@ struct WebSearchTool: Tool {
         let snippet: String
     }
 
+    private enum HTTPMethod {
+        case get, post
+    }
+
     private static func search(query: String, maxResults: Int = 3) async -> [SearchResult] {
-        guard let url = URL(string: "https://html.duckduckgo.com/html/") else { return [] }
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", forHTTPHeaderField: "User-Agent")
-        request.setValue("https://duckduckgo.com/", forHTTPHeaderField: "Referer")
-        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        request.setValue("text/html", forHTTPHeaderField: "Accept")
-
-        var formComponents = URLComponents()
-        formComponents.queryItems = [
-            URLQueryItem(name: "q", value: query),
-            URLQueryItem(name: "b", value: ""),
-            URLQueryItem(name: "kl", value: ""),
+        let headers = [
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+            "Referer": "https://duckduckgo.com/",
+            "Accept": "text/html",
         ]
-        request.httpBody = formComponents.percentEncodedQuery?.data(using: .utf8)
+
+        if let html = await fetchHTML(from: "https://html.duckduckgo.com/html/", query: query, method: .post, headers: headers) {
+            let results = parseResults(html: html, maxResults: maxResults)
+            if !results.isEmpty {
+                return results
+            }
+        }
+
+        let results = await fetchHTML(from: "https://html.duckduckgo.com/html/", query: query, method: .get, headers: headers)
+            .map { parseResults(html: $0, maxResults: maxResults) } ?? []
+        return results
+    }
+
+    private static func fetchHTML(from baseURL: String, query: String, method: HTTPMethod, headers: [String: String]) async -> String? {
+        var components = URLComponents(string: baseURL)
+        let queryItems = [URLQueryItem(name: "q", value: query)]
+
+        let url: URL?
+        var httpBody: Data?
+        if method == .get {
+            components?.queryItems = queryItems
+            url = components?.url
+        } else {
+            url = components?.url
+            components?.queryItems = queryItems
+            httpBody = components?.percentEncodedQuery?.data(using: .utf8)
+        }
+
+        guard let url else { return nil }
+
+        var request = URLRequest(url: url, timeoutInterval: 10)
+        request.httpMethod = method == .post ? "POST" : "GET"
+        request.httpBody = httpBody
+        for (field, value) in headers {
+            request.setValue(value, forHTTPHeaderField: field)
+        }
+        if method == .post {
+            request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        }
 
         guard let (data, _) = try? await URLSession.shared.data(for: request),
               let html = String(data: data, encoding: .utf8) else {
-            return []
+            return nil
         }
-
-        return parseResults(html: html, maxResults: maxResults)
+        return html
     }
 
     private static func parseResults(html: String, maxResults: Int) -> [SearchResult] {
-        let linkRegex = /<a[^>]+class="result__a"[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/
-        let snippetRegex = /<a[^>]+class="result__snippet"[^>]*>([\s\S]*?)<\/a>/
+        let linkRegex = /<a[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/
+        let snippetRegex = /<a[^>]*class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>/
 
         let linkMatches = html.matches(of: linkRegex)
         var results: [SearchResult] = []
@@ -109,31 +140,38 @@ struct WebSearchTool: Tool {
     }
 
     private static func decodeDDGURL(_ rawURL: String) -> String {
+        let htmlDecoded = decodeHTMLEntities(rawURL)
         let uddgRegex = /uddg=([^&]+)/
-        if let match = rawURL.firstMatch(of: uddgRegex) {
+        if let match = htmlDecoded.firstMatch(of: uddgRegex) {
             let encoded = String(match.output.1)
             if let decoded = encoded.removingPercentEncoding {
                 return decoded
             }
-            return rawURL
+            return htmlDecoded
         }
 
-        if rawURL.hasPrefix("http") {
-            return rawURL
+        if htmlDecoded.hasPrefix("http") {
+            return htmlDecoded
         }
         return ""
     }
 
-    private static func stripHTML(_ string: String) -> String {
-        let decoded = string
-            .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+    private static func decodeHTMLEntities(_ string: String) -> String {
+        string
             .replacingOccurrences(of: "&amp;", with: "&")
             .replacingOccurrences(of: "&lt;", with: "<")
             .replacingOccurrences(of: "&gt;", with: ">")
             .replacingOccurrences(of: "&quot;", with: "\"")
             .replacingOccurrences(of: "&#39;", with: "'")
+            .replacingOccurrences(of: "&#039;", with: "'")
             .replacingOccurrences(of: "&nbsp;", with: " ")
-        return decoded
+            .replacingOccurrences(of: "&hellip;", with: "...")
+    }
+
+    private static func stripHTML(_ string: String) -> String {
+        decodeHTMLEntities(
+            string.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+        )
     }
 }
 
@@ -216,7 +254,14 @@ struct ChangeLocationTool: Tool {
         if shouldSkip {
             Self.logger.info("ChangeLocationTool: already at \(arguments.name), skipping")
             await MainActor.run { SunnyService.shared.toolStatus = nil }
-            return "Already showing weather for \(arguments.name)."
+            return "The location is already \(arguments.name) and the weather display shows it. No change was made."
+        }
+
+        let canChange: Bool = await MainActor.run { SunnyService.shared.canChangeLocation() }
+        guard canChange else {
+            Self.logger.info("ChangeLocationTool: refusing change due to cooldown")
+            await MainActor.run { SunnyService.shared.toolStatus = nil }
+            return "The location was just changed. Only call this tool when the user explicitly asks to change the weather location again."
         }
 
         await MainActor.run { WeatherService.shared.isChangingLocation = true }
@@ -230,10 +275,6 @@ struct ChangeLocationTool: Tool {
         )
 
         await MainActor.run {
-            SunnyService.shared.clearHistory()
-        }
-
-        await MainActor.run {
             var config = SettingsService.shared.config
             config.city = arguments.name
             config.latitude = arguments.latitude
@@ -243,15 +284,24 @@ struct ChangeLocationTool: Tool {
             SettingsService.shared.config = config
         }
 
-        try? await Task.sleep(nanoseconds: 2_000_000_000)
-        await MainActor.run { WeatherService.shared.isChangingLocation = false }
+        let freshWeather = try? await WeatherService.shared.fetchWeather()
+        if let freshWeather {
+            await MainActor.run { WeatherService.shared.currentWeather = freshWeather }
+        }
 
         let locationDisplay = arguments.country.isEmpty
             ? arguments.name
             : "\(arguments.name), \(arguments.country)"
 
+        let conditions: String = await MainActor.run {
+            WeatherService.shared.isChangingLocation = false
+            SunnyService.shared.recordLocationChange()
+            guard let freshWeather else { return "current conditions" }
+            return "\(Int(freshWeather.temperature))°C, \(freshWeather.condition.name)"
+        }
+
         Self.logger.info("ChangeLocationTool completed: \(locationDisplay)")
         await MainActor.run { SunnyService.shared.toolStatus = nil }
-        return "Location changed to \(locationDisplay). The weather will update shortly."
+        return "The location is now set to \(locationDisplay). Current conditions: \(conditions). The weather display has been updated. No further action is needed."
     }
 }

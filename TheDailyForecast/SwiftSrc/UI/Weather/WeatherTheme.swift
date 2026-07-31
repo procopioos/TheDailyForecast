@@ -70,6 +70,33 @@ struct WeatherTheme {
         linkColor: Color(red: 1, green: 0.85, blue: 0.3)
     )
 
+    static let drizzle = WeatherTheme(
+        textColor: .white,
+        secondaryTextColor: .white.opacity(0.7),
+        panelColor: .teal,
+        skyColors: [
+            Color(red: 0.3, green: 0.33, blue: 0.38),
+            Color(red: 0.42, green: 0.45, blue: 0.5),
+            Color(red: 0.52, green: 0.55, blue: 0.6),
+            Color(red: 0.62, green: 0.65, blue: 0.68),
+        ],
+        nightSkyColors: [
+            Color(red: 0.05, green: 0.05, blue: 0.09),
+            Color(red: 0.09, green: 0.1, blue: 0.16),
+            Color(red: 0.13, green: 0.15, blue: 0.2),
+            Color(red: 0.18, green: 0.2, blue: 0.26),
+        ],
+        conditionDarkColor: Color(red: 0.45, green: 0.48, blue: 0.52),
+        fogColor: Color(red: 0.72, green: 0.75, blue: 0.78),
+        fogBaseOpacity: 0.16,
+        panelGradientColors: [.teal.opacity(0.25), .gray.opacity(0.15), .clear],
+        bubbleGradientColors: [.teal.opacity(0.18), .gray.opacity(0.1)],
+        sunIconColor: .white.opacity(0.5),
+        sendButtonColor: .teal.opacity(0.45),
+        shadowColor: .teal,
+        linkColor: Color(red: 1, green: 0.7, blue: 0.2)
+    )
+
     static let rainy = WeatherTheme(
         textColor: .white,
         secondaryTextColor: .white.opacity(0.7),

@@ -82,6 +82,9 @@ struct WeatherCard: View {
                 clock.sync(from: timeString)
             }
         }
+        .onChange(of: weatherService.isChangingLocation) { _, changing in
+            if changing { showSunny = false }
+        }
         .onDisappear {
             clock.stop()
         }
@@ -109,7 +112,7 @@ private struct RainOverlay: View {
     let condition: WeatherCondition
 
     private var isRaining: Bool {
-        condition == .rainy || condition == .stormy
+        condition == .rainy || condition == .stormy || condition == .drizzle
     }
 
     var body: some View {

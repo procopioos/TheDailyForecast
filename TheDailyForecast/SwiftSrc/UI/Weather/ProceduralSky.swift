@@ -180,6 +180,10 @@ struct ProceduralSky: View {
             denseClouds(time: time, opacity: 0.85, yOffset: -0.1)
         case .cloudy:
             denseClouds(time: time, opacity: 0.75, yOffset: -0.1)
+        case .drizzle where isDaytime:
+            denseClouds(time: time, opacity: 0.85, yOffset: 0.05)
+        case .drizzle:
+            denseClouds(time: time, opacity: 0.8, yOffset: 0.05)
         case .rainy where isDaytime:
             denseClouds(time: time, opacity: 0.95, yOffset: 0.05)
         case .rainy:

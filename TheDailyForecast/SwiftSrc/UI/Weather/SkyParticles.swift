@@ -23,6 +23,10 @@ struct SkyParticles: View {
                     drawRain(in: &ctx, size: size, time: time, system: rainBackSystem, opacity: 0.2, speed: 400, angleMultiplier: 1.2, widthMultiplier: 1.5, lengthMultiplier: 1.4)
                     drawRain(in: &ctx, size: size, time: time, system: rainSystem, opacity: 0.6, speed: 600, angleMultiplier: 1.0, widthMultiplier: 1.0, lengthMultiplier: 1.0)
                     drawSplashes(in: &ctx, size: size, time: time)
+                case .drizzle:
+                    drawRain(in: &ctx, size: size, time: time, system: rainBackSystem, opacity: 0.15, speed: 350, angleMultiplier: 1.2, widthMultiplier: 1.4, lengthMultiplier: 1.2)
+                    drawRain(in: &ctx, size: size, time: time, system: rainSystem, opacity: 0.4, speed: 500, angleMultiplier: 1.0, widthMultiplier: 1.0, lengthMultiplier: 1.0)
+                    drawSplashes(in: &ctx, size: size, time: time)
                 case .snowy:
                     drawSnow(in: &ctx, size: size, time: time)
                 case .stormy:
@@ -35,7 +39,7 @@ struct SkyParticles: View {
             }
             .overlay {
                 switch condition {
-                case .rainy, .stormy:
+                case .rainy, .stormy, .drizzle:
                     fogOverlay(time: time)
                 default:
                     EmptyView()

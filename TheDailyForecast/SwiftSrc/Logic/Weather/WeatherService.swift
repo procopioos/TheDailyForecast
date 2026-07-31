@@ -20,6 +20,7 @@ class WeatherService: ObservableObject {
     private let baseURL = "https://api.open-meteo.com/v1/forecast"
     private var refreshCancellable: AnyCancellable?
     private var locationCancellable: AnyCancellable?
+    private var lastFetchedLocation: (lat: Double, lon: Double)?
 
     private var apiURL: URL? {
         guard let lat = LocationService.shared.latitude,
@@ -50,6 +51,10 @@ class WeatherService: ObservableObject {
         let hourString = String(current.time.prefix(2).suffix(2))
         let hour = Int(hourString) ?? 12
 
+        if let lat = LocationService.shared.latitude, let lon = LocationService.shared.longitude {
+            lastFetchedLocation = (lat, lon)
+        }
+
         return WeatherData(
             temperature: current.temperature2m,
             humidity: current.relativeHumidity2m,
@@ -61,12 +66,27 @@ class WeatherService: ObservableObject {
         )
     }
 
+    func currentWeatherForContext() async -> WeatherData? {
+        guard let lat = LocationService.shared.latitude,
+              let lon = LocationService.shared.longitude else {
+            return currentWeather
+        }
+        if let last = lastFetchedLocation, last.lat == lat, last.lon == lon {
+            return currentWeather
+        }
+        if let data = try? await fetchWeather() {
+            currentWeather = data
+            return data
+        }
+        return currentWeather
+    }
+
     func startAutoRefresh(interval: TimeInterval = 300) {
         stopAutoRefresh()
         refreshCancellable = Timer.publish(every: interval, on: .main, in: .common)
             .autoconnect()
             .sink { [weak self] _ in
-                Task { await self?.refresh() }
+                Task { self?.refresh() }
             }
         observeLocation()
     }
@@ -92,7 +112,6 @@ class WeatherService: ObservableObject {
         refresh()
     }
 
-    @MainActor
     private func refresh() {
         Task {
             do {

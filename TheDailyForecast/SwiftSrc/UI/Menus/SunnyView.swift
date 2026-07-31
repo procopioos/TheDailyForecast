@@ -7,7 +7,7 @@ struct SunnyView: View {
     let condition: WeatherCondition
     var onDismiss: () -> Void
 
-    @StateObject private var sunnyService = SunnyService.shared
+    @ObservedObject private var sunnyService = SunnyService.shared
     @State private var inputText = ""
     @State private var inputPressed = false
     @FocusState private var isInputFocused: Bool
