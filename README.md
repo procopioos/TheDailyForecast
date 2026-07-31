@@ -41,6 +41,6 @@ Contributions are welcome! Please check the [contribution guide](Documentation/C
 
 ## Author
 
-[@procopioos](https://github.com/procopioos) — Simone Procopio
+[@procopioos](https://github.com/procopioos) - Simone Procopio
 
-<sub>Project under MIT license</sub>
+<sub>Project licensed under MIT</sub>
