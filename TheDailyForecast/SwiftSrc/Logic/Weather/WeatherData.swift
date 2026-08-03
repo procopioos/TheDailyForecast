@@ -8,6 +8,9 @@ struct WeatherData: Sendable {
     let condition: WeatherCondition
     let locationTimeString: String
     let locationHour: Int
+    let utcOffsetSeconds: Int?
+    let hourlyForecast: [HourlyForecastEntry]
+    let dailyForecast: [DailyForecastEntry]
 
     func formattedTemperature(unit: TemperatureUnit) -> String {
         switch unit {

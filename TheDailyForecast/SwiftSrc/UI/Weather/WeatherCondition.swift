@@ -24,4 +24,15 @@ enum WeatherCondition: String, CaseIterable, Sendable {
         case .stormy: "Stormy"
         }
     }
+
+    var systemImage: String {
+        switch self {
+        case .sunny: "sun.max.fill"
+        case .cloudy: "cloud.fill"
+        case .drizzle: "cloud.drizzle.fill"
+        case .rainy: "cloud.rain.fill"
+        case .snowy: "cloud.snow.fill"
+        case .stormy: "cloud.bolt.rain.fill"
+        }
+    }
 }

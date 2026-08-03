@@ -30,7 +30,9 @@ class WeatherService: ObservableObject {
             URLQueryItem(name: "latitude", value: String(lat)),
             URLQueryItem(name: "longitude", value: String(lon)),
             URLQueryItem(name: "current", value: "temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code"),
-            URLQueryItem(name: "hourly", value: "uv_index"),
+            URLQueryItem(name: "hourly", value: "temperature_2m,weather_code,uv_index"),
+            URLQueryItem(name: "daily", value: "temperature_2m_max,temperature_2m_min,weather_code"),
+            URLQueryItem(name: "forecast_days", value: "7"),
             URLQueryItem(name: "timezone", value: "auto"),
         ]
         return components?.url
@@ -48,7 +50,7 @@ class WeatherService: ObservableObject {
         let uvIndex = findCurrentUVIndex(response: response, currentTime: current.time)
 
         let timeString = String(current.time.suffix(5))
-        let hourString = String(current.time.prefix(2).suffix(2))
+        let hourString = String(current.time.dropFirst(11).prefix(2))
         let hour = Int(hourString) ?? 12
 
         if let lat = LocationService.shared.latitude, let lon = LocationService.shared.longitude {
@@ -62,7 +64,10 @@ class WeatherService: ObservableObject {
             uvIndex: uvIndex,
             condition: WeatherCondition.from(wmoCode: current.weatherCode),
             locationTimeString: timeString,
-            locationHour: hour
+            locationHour: hour,
+            utcOffsetSeconds: response.utcOffsetSeconds,
+            hourlyForecast: ForecastBuilder.buildHourly(response: response, currentTime: current.time),
+            dailyForecast: ForecastBuilder.buildDaily(response: response)
         )
     }
 

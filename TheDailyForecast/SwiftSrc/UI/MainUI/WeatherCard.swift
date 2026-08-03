@@ -4,6 +4,7 @@ struct WeatherCard: View {
     var weatherData: WeatherData?
     @State private var showSettings = false
     @State private var showSunny = false
+    @State private var showForecast = false
     @EnvironmentObject private var weatherService: WeatherService
     @EnvironmentObject private var locationService: LocationService
     @EnvironmentObject private var settingsService: SettingsService
@@ -52,6 +53,22 @@ struct WeatherCard: View {
                 condition: condition
             )
 
+            Button {
+                showForecast.toggle()
+                if showForecast { showSunny = false }
+            } label: {
+                Image(systemName: showForecast ? "chevron.down" : "chevron.up")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(condition.theme.secondaryTextColor)
+                    .padding(10)
+                    .background {
+                        Circle().fill(.white.opacity(0.2))
+                    }
+            }
+            .buttonStyle(.plain)
+            .padding(.bottom, 28)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+
             LocationChangeOverlay(condition: condition)
                 .opacity(weatherService.isChangingLocation ? 1 : 0)
 
@@ -83,7 +100,10 @@ struct WeatherCard: View {
             }
         }
         .onChange(of: weatherService.isChangingLocation) { _, changing in
-            if changing { showSunny = false }
+            if changing {
+                showSunny = false
+                showForecast = false
+            }
         }
         .onDisappear {
             clock.stop()
@@ -101,6 +121,17 @@ struct WeatherCard: View {
                 )
                 .transition(.move(edge: .trailing).combined(with: .opacity))
                 .animation(.easeOut(duration: 0.25), value: showSunny)
+            }
+        }
+        .overlay {
+            if showForecast {
+                ForecastPanel(
+                    weatherData: weatherData,
+                    condition: condition,
+                    onDismiss: { showForecast = false }
+                )
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .animation(.easeOut(duration: 0.25), value: showForecast)
             }
         }
     }

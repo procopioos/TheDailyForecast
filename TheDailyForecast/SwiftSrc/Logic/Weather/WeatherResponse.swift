@@ -3,6 +3,15 @@ import Foundation
 struct OpenMeteoResponse: Codable {
     let current: CurrentWeather
     let hourly: HourlyWeather?
+    let daily: DailyWeather?
+    let utcOffsetSeconds: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case current
+        case hourly
+        case daily
+        case utcOffsetSeconds = "utc_offset_seconds"
+    }
 }
 
 struct CurrentWeather: Codable {
@@ -23,10 +32,28 @@ struct CurrentWeather: Codable {
 
 struct HourlyWeather: Codable {
     let time: [String]
+    let temperature2m: [Double]
+    let weatherCode: [Int]
     let uvIndex: [Double]
 
     enum CodingKeys: String, CodingKey {
         case time
+        case temperature2m = "temperature_2m"
+        case weatherCode = "weather_code"
         case uvIndex = "uv_index"
+    }
+}
+
+struct DailyWeather: Codable {
+    let time: [String]
+    let temperature2mMax: [Double]
+    let temperature2mMin: [Double]
+    let weatherCode: [Int]
+
+    enum CodingKeys: String, CodingKey {
+        case time
+        case temperature2mMax = "temperature_2m_max"
+        case temperature2mMin = "temperature_2m_min"
+        case weatherCode = "weather_code"
     }
 }
