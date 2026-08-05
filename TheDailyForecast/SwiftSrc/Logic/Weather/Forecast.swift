@@ -5,6 +5,7 @@ struct HourlyForecastEntry: Identifiable, Sendable {
     let hour: Int
     let temperature: Double
     let uvIndex: Double
+    let precipitationProbability: Int?
     let condition: WeatherCondition
 
     func formattedTemperature(unit: TemperatureUnit) -> String {
@@ -55,6 +56,7 @@ enum ForecastBuilder {
                 hour: hour,
                 temperature: hourly.temperature2m[index],
                 uvIndex: index < hourly.uvIndex.count ? hourly.uvIndex[index] : 0,
+                precipitationProbability: hourly.precipitationProbability.map { index < $0.count ? $0[index] : nil } ?? nil,
                 condition: WeatherCondition.from(wmoCode: hourly.weatherCode[index])
             ))
         }

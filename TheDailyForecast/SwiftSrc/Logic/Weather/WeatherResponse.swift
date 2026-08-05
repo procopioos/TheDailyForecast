@@ -35,12 +35,14 @@ struct HourlyWeather: Codable {
     let temperature2m: [Double]
     let weatherCode: [Int]
     let uvIndex: [Double]
+    let precipitationProbability: [Int]?
 
     enum CodingKeys: String, CodingKey {
         case time
         case temperature2m = "temperature_2m"
         case weatherCode = "weather_code"
         case uvIndex = "uv_index"
+        case precipitationProbability = "precipitation_probability"
     }
 }
 

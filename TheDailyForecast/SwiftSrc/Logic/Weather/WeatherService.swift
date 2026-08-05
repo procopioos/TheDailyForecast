@@ -30,7 +30,7 @@ class WeatherService: ObservableObject {
             URLQueryItem(name: "latitude", value: String(lat)),
             URLQueryItem(name: "longitude", value: String(lon)),
             URLQueryItem(name: "current", value: "temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code"),
-            URLQueryItem(name: "hourly", value: "temperature_2m,weather_code,uv_index"),
+            URLQueryItem(name: "hourly", value: "temperature_2m,weather_code,uv_index,precipitation_probability"),
             URLQueryItem(name: "daily", value: "temperature_2m_max,temperature_2m_min,weather_code"),
             URLQueryItem(name: "forecast_days", value: "7"),
             URLQueryItem(name: "timezone", value: "auto"),

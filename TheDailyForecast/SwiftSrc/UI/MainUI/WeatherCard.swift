@@ -4,7 +4,6 @@ struct WeatherCard: View {
     var weatherData: WeatherData?
     @State private var showSettings = false
     @State private var showSunny = false
-    @State private var showForecast = false
     @EnvironmentObject private var weatherService: WeatherService
     @EnvironmentObject private var locationService: LocationService
     @EnvironmentObject private var settingsService: SettingsService
@@ -27,67 +26,74 @@ struct WeatherCard: View {
         String(format: "%02d:%02d", clock.hour, clock.minute)
     }
 
-    var body: some View {
-        ZStack {
-            WeatherBackground(condition: condition, isDaytime: isDaytime)
-                .id("\(condition.rawValue)_\(isDaytime)")
-                .transition(.asymmetric(insertion: .opacity, removal: .opacity))
-                .animation(.easeInOut(duration: 0.8), value: condition)
-
-            RainOverlay(condition: condition)
-
-            WeatherInfo(
-                timeString: timeString,
-                locationName: locationService.locationName ?? "",
-                country: locationService.country ?? "",
-                temperature: displayTemperature,
-                windSpeed: weatherData?.windSpeed,
-                uvIndex: weatherData?.uvIndex,
-                humidity: weatherData?.humidity,
-                condition: condition
-            )
-
-            SideButtons(
-                showSettings: $showSettings,
-                showSunny: $showSunny,
-                condition: condition
-            )
-
-            Button {
-                showForecast.toggle()
-                if showForecast { showSunny = false }
-            } label: {
-                Image(systemName: showForecast ? "chevron.down" : "chevron.up")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(condition.theme.secondaryTextColor)
-                    .padding(10)
-                    .background {
-                        Circle().fill(.white.opacity(0.2))
-                    }
-            }
-            .buttonStyle(.plain)
-            .padding(.bottom, 28)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-
-            LocationChangeOverlay(condition: condition)
-                .opacity(weatherService.isChangingLocation ? 1 : 0)
-
-            ErrorBanner(
-                message: Binding(
-                    get: { weatherService.errorMessage ?? locationService.errorMessage },
-                    set: { newValue in
-                        if weatherService.errorMessage != nil {
-                            weatherService.errorMessage = newValue
-                        }
-                        if locationService.errorMessage != nil {
-                            locationService.errorMessage = newValue
-                        }
-                    }
-                )
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    private func scroll(to page: String, using proxy: ScrollViewProxy) {
+        withAnimation(.spring(duration: 0.55, bounce: 0.1)) {
+            proxy.scrollTo(page, anchor: .top)
         }
-        .animation(.easeInOut(duration: 0.3), value: weatherService.isChangingLocation)
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                WeatherBackground(condition: condition, isDaytime: isDaytime)
+                    .id("\(condition.rawValue)_\(isDaytime)")
+                    .transition(.asymmetric(insertion: .opacity, removal: .opacity))
+                    .animation(.easeInOut(duration: 0.8), value: condition)
+
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            mainPage(onShowForecast: {
+                                scroll(to: "forecast", using: proxy)
+                            })
+                            .frame(width: geo.size.width, height: geo.size.height)
+                            .id("main")
+                            .scrollTransition(.interactive) { content, phase in
+                                let progress = abs(phase.value)
+                                return content
+                                    .opacity(max(0, 1 - progress))
+                                    .scaleEffect(max(0.96, 1 - progress * 0.04))
+                            }
+
+                            ForecastScreen(
+                                weatherData: weatherData,
+                                locationName: locationService.locationName ?? "",
+                                onBack: { scroll(to: "main", using: proxy) }
+                            )
+                            .frame(width: geo.size.width, height: geo.size.height)
+                            .id("forecast")
+                        }
+                    }
+                    .scrollTargetBehavior(.paging)
+                    .scrollIndicators(.hidden)
+                    .onChange(of: weatherService.isChangingLocation) { _, changing in
+                        if changing {
+                            showSunny = false
+                            scroll(to: "main", using: proxy)
+                        }
+                    }
+                }
+
+                LocationChangeOverlay(condition: condition)
+                    .opacity(weatherService.isChangingLocation ? 1 : 0)
+
+                ErrorBanner(
+                    message: Binding(
+                        get: { weatherService.errorMessage ?? locationService.errorMessage },
+                        set: { newValue in
+                            if weatherService.errorMessage != nil {
+                                weatherService.errorMessage = newValue
+                            }
+                            if locationService.errorMessage != nil {
+                                locationService.errorMessage = newValue
+                            }
+                        }
+                    )
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            .animation(.easeInOut(duration: 0.3), value: weatherService.isChangingLocation)
+        }
         .onAppear {
             if let timeString = weatherData?.locationTimeString {
                 clock.sync(from: timeString)
@@ -97,12 +103,6 @@ struct WeatherCard: View {
         .onChange(of: weatherData?.locationTimeString) { _, newValue in
             if let timeString = newValue {
                 clock.sync(from: timeString)
-            }
-        }
-        .onChange(of: weatherService.isChangingLocation) { _, changing in
-            if changing {
-                showSunny = false
-                showForecast = false
             }
         }
         .onDisappear {
@@ -123,16 +123,53 @@ struct WeatherCard: View {
                 .animation(.easeOut(duration: 0.25), value: showSunny)
             }
         }
-        .overlay {
-            if showForecast {
-                ForecastPanel(
-                    weatherData: weatherData,
-                    condition: condition,
-                    onDismiss: { showForecast = false }
-                )
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .animation(.easeOut(duration: 0.25), value: showForecast)
+    }
+
+    // MARK: - Main Page
+
+    private func mainPage(onShowForecast: @escaping () -> Void) -> some View {
+        ZStack {
+            RainOverlay(condition: condition)
+
+            WeatherInfo(
+                timeString: timeString,
+                locationName: locationService.locationName ?? "",
+                country: locationService.country ?? "",
+                temperature: displayTemperature,
+                windSpeed: weatherData?.windSpeed,
+                uvIndex: weatherData?.uvIndex,
+                humidity: weatherData?.humidity,
+                condition: condition
+            )
+
+            SideButtons(
+                showSettings: $showSettings,
+                showSunny: $showSunny,
+                condition: condition
+            )
+
+            Button {
+                onShowForecast()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 12, weight: .semibold))
+                    Text("Forecast")
+                        .font(.custom("JetBrainsMono-Regular", size: 12))
+                }
+                .foregroundStyle(condition.theme.textColor)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background {
+                    Capsule().fill(.white.opacity(0.15))
+                }
+                .overlay {
+                    Capsule().stroke(.white.opacity(0.15), lineWidth: 0.5)
+                }
             }
+            .buttonStyle(.plain)
+            .padding(.bottom, 24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
     }
 }
