@@ -122,6 +122,7 @@ struct SunnyView: View {
                     if sunnyService.isLoading {
                         TypingIndicator(condition: condition, statusText: sunnyService.toolStatus)
                             .id("typing")
+                            .transition(.identity)
                     }
                 }
                 .padding(.horizontal, 14)
@@ -143,6 +144,12 @@ struct SunnyView: View {
                     withAnimation(.easeOut(duration: 0.25)) {
                         proxy.scrollTo("typing", anchor: .bottom)
                     }
+                }
+            }
+            .onChange(of: sunnyService.messages.last?.content) { _, _ in
+                guard let last = sunnyService.messages.last else { return }
+                withAnimation(.easeOut(duration: 0.2)) {
+                    proxy.scrollTo(last.id, anchor: .bottom)
                 }
             }
         }
