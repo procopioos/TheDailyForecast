@@ -174,7 +174,7 @@ struct SunnyView: View {
                 .font(.custom("Lastik", size: 18))
                 .foregroundStyle(.white.opacity(0.7))
 
-            Text("Ask me anything about the weather,\nor get a suggestion for today.")
+            Text("Ask me anything about the weather,\nor get a suggestion for today.\n(I might take a while the first time!)")
                 .font(.custom("JetBrainsMono-Regular", size: 11))
                 .foregroundStyle(.white.opacity(0.35))
                 .multilineTextAlignment(.center)

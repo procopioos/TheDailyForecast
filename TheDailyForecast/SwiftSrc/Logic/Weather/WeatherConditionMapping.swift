@@ -3,9 +3,9 @@ import Foundation
 extension WeatherCondition {
     static func from(wmoCode: Int) -> WeatherCondition {
         switch wmoCode {
-        case 0, 1, 2:
+        case 0, 1, 2, 3:
             .sunny
-        case 3, 45, 48:
+        case 45, 48:
             .cloudy
         case 51, 53, 55, 56, 57:
             .drizzle

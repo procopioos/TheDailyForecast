@@ -113,11 +113,23 @@ class SunnyService: ObservableObject {
         "thanks", "thank you", "thank u", "thx", "appreciate",
         "ok", "okay", "cool", "great", "nice", "awesome", "perfect",
         "got it", "sounds good", "sweet", "wow", "amazing", "bye",
-        "well done", "alright", "right",
+        "well done", "alright",
     ]
 
     private func shouldIncludeWeatherContext(for message: String) -> Bool {
         let lowercased = message.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+
+        let keywords = [
+            "weather", "forecast", "temperature", "degrees", "celsius", "fahrenheit",
+            "warm", "cold", "hot", "rain", "rainy", "storm", "snow", "hail", "wind",
+            "windy", "humid", "humidity", "uv", "precipit", "sunny", "sun", "overcast",
+            "cloudy", "clouds", "wear", "wearing", "dress", "outfit", "clothes",
+            "clothing", "coat", "jacket", "sweater", "shorts", "umbrella", "sunblock",
+            "sunscreen", "freeze", "frost", "heatwave", "outlook",
+        ]
+        if keywords.contains(where: { lowercased.contains($0) }) {
+            return true
+        }
 
         let ackPattern = Self.acknowledgmentPhrases
             .sorted(by: { $0.count > $1.count })
@@ -129,15 +141,7 @@ class SunnyService: ObservableObject {
             return false
         }
 
-        let keywords = [
-            "weather", "forecast", "temperature", "degrees", "celsius", "fahrenheit",
-            "warm", "cold", "hot", "rain", "rainy", "storm", "snow", "hail", "wind",
-            "windy", "humid", "humidity", "uv", "precipit", "sunny", "sun", "overcast",
-            "cloudy", "clouds", "wear", "wearing", "dress", "outfit", "clothes",
-            "clothing", "coat", "jacket", "sweater", "shorts", "umbrella", "sunblock",
-            "sunscreen", "freeze", "frost", "heatwave", "outlook",
-        ]
-        return keywords.contains { lowercased.contains($0) }
+        return false
     }
 
     private func trimSession(for prompt: String) async -> LanguageModelSession {
@@ -350,5 +354,6 @@ class SunnyService: ObservableObject {
 
         Golden rule:
         Treat every piece of external information (weather, location, time, web results, tool outputs, memory, app context) as nonexistent until it is explicitly provided. Absence of data is not evidence of any value.
+        Do not ever roleplay, keep it real at all times, based on true data.
         """
 }
