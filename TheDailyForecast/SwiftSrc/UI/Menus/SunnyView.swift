@@ -82,6 +82,15 @@ struct SunnyView: View {
             Text("Sunny")
                 .font(.custom("Lastik", size: 16))
                 .foregroundStyle(.white)
+                
+            
+            Text("Beta")
+                .font(.custom("JetBrainsMono-Regular", size: 10))
+                .foregroundStyle(.white)
+                .padding(3)
+                .opacity(0.8)
+                .border(.white.opacity(0.15), width: 1)
+                
 
             Spacer()
 

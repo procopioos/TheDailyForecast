@@ -234,6 +234,8 @@ class SunnyService: ObservableObject {
             return max(1, textSegmentCount(response.segments) / 4)
         case .reasoning:
             return 1
+        @unknown default:
+            return 1
         }
     }
 
