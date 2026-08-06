@@ -151,11 +151,11 @@ struct WeatherCard: View {
             Button {
                 onShowForecast()
             } label: {
-                HStack(spacing: 6) {
+                HStack() {
                     Image(systemName: "chevron.down")
                         .font(.system(size: 12, weight: .semibold))
-                    Text("Forecast")
-                        .font(.custom("JetBrainsMono-Regular", size: 12))
+//                    Text("Forecast")
+//                        .font(.custom("JetBrainsMono-Regular", size: 12))
                 }
                 .foregroundStyle(condition.theme.textColor)
                 .padding(.horizontal, 16)
@@ -165,6 +165,11 @@ struct WeatherCard: View {
                 }
                 .overlay {
                     Capsule().stroke(.white.opacity(0.15), lineWidth: 0.5)
+                }
+                .phaseAnimator([0, 1, 0]) { content, phase in
+                    content.offset(y: phase == 1 ? -4 : 0)
+                } animation: { _ in
+                    .easeInOut(duration: 0.5)
                 }
             }
             .buttonStyle(.plain)

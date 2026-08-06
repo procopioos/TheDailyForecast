@@ -84,7 +84,7 @@ struct SunnyView: View {
                 .foregroundStyle(.white)
                 
             
-            Text("Beta")
+            Text("Alpha")
                 .font(.custom("JetBrainsMono-Regular", size: 10))
                 .foregroundStyle(.white)
                 .padding(3)
