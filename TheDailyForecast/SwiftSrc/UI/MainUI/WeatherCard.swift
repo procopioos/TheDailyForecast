@@ -18,7 +18,7 @@ struct WeatherCard: View {
     }
 
     private var displayTemperature: String {
-        guard let data = weatherData else { return "\(0)" }
+        guard let data = weatherData else { return "—" }
         return data.formattedTemperature(unit: settingsService.config.temperatureUnit)
     }
 
@@ -154,8 +154,6 @@ struct WeatherCard: View {
                 HStack() {
                     Image(systemName: "chevron.down")
                         .font(.system(size: 12, weight: .semibold))
-//                    Text("Forecast")
-//                        .font(.custom("JetBrainsMono-Regular", size: 12))
                 }
                 .foregroundStyle(condition.theme.textColor)
                 .padding(.horizontal, 16)

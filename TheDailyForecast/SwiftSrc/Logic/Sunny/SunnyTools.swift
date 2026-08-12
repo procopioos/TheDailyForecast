@@ -266,7 +266,7 @@ struct ChangeLocationTool: Tool {
 
         await MainActor.run { WeatherService.shared.isChangingLocation = true }
 
-        await WeatherService.shared.updateLocation(
+        let freshWeather = await WeatherService.shared.updateLocation(
             arguments.name,
             latitude: arguments.latitude,
             longitude: arguments.longitude,
@@ -275,18 +275,13 @@ struct ChangeLocationTool: Tool {
         )
 
         await MainActor.run {
-            var config = SettingsService.shared.config
-            config.city = arguments.name
-            config.latitude = arguments.latitude
-            config.longitude = arguments.longitude
-            config.country = arguments.country
-            config.locationName = arguments.country.isEmpty ? arguments.name : "\(arguments.name), \(arguments.country)"
-            SettingsService.shared.config = config
-        }
-
-        let freshWeather = try? await WeatherService.shared.fetchWeather()
-        if let freshWeather {
-            await MainActor.run { WeatherService.shared.currentWeather = freshWeather }
+            SettingsService.shared.updateLocation(
+                name: arguments.name,
+                latitude: arguments.latitude,
+                longitude: arguments.longitude,
+                country: arguments.country,
+                locationName: arguments.country.isEmpty ? arguments.name : "\(arguments.name), \(arguments.country)"
+            )
         }
 
         let locationDisplay = arguments.country.isEmpty

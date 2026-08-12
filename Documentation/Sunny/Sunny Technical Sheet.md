@@ -19,7 +19,7 @@ Sunny is a conversational AI companion that runs entirely on-device. It can answ
 ```
 SunnyView (SwiftUI)
     │
-    │  @StateObject
+    │  @ObservedObject
     ▼
 SunnyService (ObservableObject, singleton)
     │
@@ -53,7 +53,7 @@ External services used by tools:
 
 | Service              | Purpose                      | Authentication |
 |----------------------|------------------------------|----------------|
-| DuckDuckGo Instant Answer API | Web search          | None (free)    |
+| DuckDuckGo HTML search | Web search                | None (free)    |
 | Photon (Komoot)      | City geocoding/lookup        | None (free)    |
 | Open-Meteo           | Weather data (existing)      | None (free)    |
 
@@ -69,9 +69,9 @@ Sunny uses Apple's native `Tool` protocol from the Foundation Models framework. 
 
 - **Name:** `webSearch`
 - **Description:** Search the web for information about any topic
-- **API:** DuckDuckGo Instant Answer API (`api.duckduckgo.com`)
+- **API:** DuckDuckGo HTML search endpoint (`html.duckduckgo.com/html/`)
 - **Arguments:** `query: String`
-- **Returns:** Abstract text, answers, definitions, or related topics from DuckDuckGo
+- **Returns:** Up to 3 formatted results (title, URL, snippet) parsed from the HTML page
 - **When used:** User asks about news, events, facts, or anything beyond current weather
 
 ### CityLookupTool
@@ -141,7 +141,8 @@ LanguageModelSession(
 - **Tools:** Three tools attached at session initialization.
 - **Session lifecycle:**
   - **Lazy init:** The `LanguageModelSession` is created on the first call to `send()`, not at service init.
-  - **Clear history:** `clearHistory()` discards all messages and creates a fresh session with tools and system prompt.
+  - **Persistent transcript:** The session retains the full chat transcript across turns.
+  - **Token trimming:** Long transcripts are rebuilt, keeping the earliest entry plus the longest recent suffix that fits the context budget.
 
 ---
 
@@ -169,28 +170,32 @@ Sunny is configured with a system prompt that defines its personality and constr
 
 ## Weather Context Injection
 
-On every user message, Sunny receives a context string with the current weather appended to the prompt.
+When a user message contains weather-related keywords (or asks a question that isn't a short acknowledgment), Sunny receives a context block appended to the prompt with the current weather.
 
 ### Included Fields
 
 | Field         | Example              |
 |---------------|----------------------|
 | Location      | `Catania`            |
+| Time          | `14:00`              |
 | Temperature   | `22°C`               |
 | Condition     | `Sunny`              |
 | Humidity      | `65%`                |
 | Wind          | `12 km/h`            |
 | UV Index      | `6`                  |
+| Hourly        | Next 24 hours        |
+| Daily         | Next 7 days          |
 
 ### Format
 
 ```
-[Current conditions: Location: Catania, Temperature: 22°C, Condition: Sunny, Humidity: 65%, Wind: 12 km/h, UV Index: 6]
+[Weather at your location: Location: Catania, Time: 14:00, Temperature: 22°C, Condition: Sunny, Humidity: 65%, Wind: 12 km/h, UV Index: 6]
 ```
 
 ### Behavior
 
 - Context is appended to the user prompt as a bracketed suffix, not as a separate message.
+- It is injected only when relevant (weather/outfit keywords present), not on every turn.
 - If `WeatherData` is nil, no context is injected — Sunny still responds, just without weather awareness.
 - Context is rebuilt from scratch each turn, always reflecting the latest weather data.
 
@@ -259,4 +264,3 @@ The Sunny panel adapts its appearance to the current weather condition.
 | Tool call fails             | Error propagated through LLM, fallback message  |
 | Input is empty or whitespace| Send blocked (button disabled)                  |
 | Already loading             | Send blocked (button disabled)                  |
-| Clear history called        | Messages wiped, new session created             |

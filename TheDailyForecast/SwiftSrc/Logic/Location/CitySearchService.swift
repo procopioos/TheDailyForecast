@@ -14,7 +14,6 @@ struct CityResult: Identifiable {
     let latitude: Double
     let longitude: Double
     let country: String
-    let countryCode: String
     let admin1: String?
 
     var displayName: String {
@@ -118,7 +117,6 @@ class CitySearchService {
         let lat = feature.geometry.coordinates[1]
         let name = feature.properties.name ?? ""
         let country = feature.properties.country ?? ""
-        let countryCode = feature.properties.countryCode ?? ""
         let admin1 = feature.properties.state
         let id = feature.properties.osmId ?? 0
 
@@ -130,10 +128,7 @@ class CitySearchService {
             latitude: lat,
             longitude: lon,
             country: country,
-            countryCode: countryCode,
             admin1: admin1
         )
     }
 }
-
-extension CitySearchService: CitySearchServiceProtocol {}

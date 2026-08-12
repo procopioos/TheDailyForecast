@@ -35,7 +35,9 @@ GET https://api.open-meteo.com/v1/forecast
 | `latitude`   | Double | Current latitude from `LocationService`    | Latitude of the location                 |
 | `longitude`  | Double | Current longitude from `LocationService`   | Longitude of the location                |
 | `current`    | String | `temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code` | Current weather fields to return |
-| `hourly`     | String | `uv_index`                                 | Hourly fields to return                  |
+| `hourly`     | String | `temperature_2m,weather_code,uv_index,precipitation_probability` | Hourly fields to return |
+| `daily`      | String | `temperature_2m_max,temperature_2m_min,weather_code` | Daily fields to return |
+| `forecast_days` | String | `7`                                      | Number of daily forecast days            |
 | `timezone`   | String | `auto`                                     | Timezone for hourly data                 |
 
 ### Response Structure
@@ -51,8 +53,18 @@ GET https://api.open-meteo.com/v1/forecast
   },
   "hourly": {
     "time": ["2026-07-22T00:00", "2026-07-22T01:00", "..."],
-    "uv_index": [0.0, 0.1, "..."]
-  }
+    "temperature_2m": [15.2, 15.4, "..."],
+    "weather_code": [0, 0, "..."],
+    "uv_index": [0.0, 0.1, "..."],
+    "precipitation_probability": [0, 0, "..."]
+  },
+  "daily": {
+    "time": ["2026-07-22", "2026-07-23", "..."],
+    "temperature_2m_max": [28.1, 27.4, "..."],
+    "temperature_2m_min": [18.2, 17.6, "..."],
+    "weather_code": [0, 1, "..."]
+  },
+  "utc_offset_seconds": 7200
 }
 ```
 
@@ -62,6 +74,8 @@ GET https://api.open-meteo.com/v1/forecast
 struct OpenMeteoResponse: Codable {
     let current: CurrentWeather
     let hourly: HourlyWeather?
+    let daily: DailyWeather?
+    let utcOffsetSeconds: Int?    // "utc_offset_seconds"
 }
 
 struct CurrentWeather: Codable {
@@ -74,7 +88,17 @@ struct CurrentWeather: Codable {
 
 struct HourlyWeather: Codable {
     let time: [String]              // Array of ISO 8601 datetimes
+    let temperature2m: [Double]
+    let weatherCode: [Int]
     let uvIndex: [Double]           // "uv_index"
+    let precipitationProbability: [Int]?
+}
+
+struct DailyWeather: Codable {
+    let time: [String]
+    let temperature2mMax: [Double]
+    let temperature2mMin: [Double]
+    let weatherCode: [Int]
 }
 ```
 
@@ -83,7 +107,6 @@ struct HourlyWeather: Codable {
 The UV index is not part of the `current` block. The app finds the current hour's UV index by matching `current.time` against `hourly.time` arrays, comparing at hour granularity.
 
 ```swift
-// WeatherService.swift:92-110
 private func findCurrentUVIndex(response: OpenMeteoResponse, currentTime: String) -> Double
 ```
 
@@ -95,9 +118,9 @@ private func findCurrentUVIndex(response: OpenMeteoResponse, currentTime: String
 
 ### Error Handling
 
-- `URLError(.badURL)` thrown if `LocationService` coordinates are nil.
+- `WeatherError.missingLocation` thrown if `LocationService` coordinates are nil.
 - `DecodingError` thrown on malformed JSON.
-- Errors are caught in `refresh()` and logged to console via `print()`. The UI remains on the last known weather data.
+- Errors are caught in `refresh()` and logged via OSLog. The UI remains on the last known weather data.
 
 ### Authentication
 
@@ -233,7 +256,7 @@ Photon does not publish strict rate limits. The app's debounce and cancellation 
 
 Native Apple framework for converting addresses to coordinates (and vice versa).
 
-**Source file:** `locationCoord.swift`
+**Source file:** `LocationService.swift`
 
 ### Usage
 
@@ -248,7 +271,7 @@ Takes a city name string and returns `CLPlacemark` objects containing coordinate
 
 CLGeocoder is the **fallback** geocoder. It is triggered when:
 
-1. **App launch:** `LocationService.init()` geocodes the saved city from `SettingMan.config.city`.
+1. **App launch:** `LocationService.init()` geocodes the saved city from `SettingsService.config.city` when no coordinates are persisted.
 2. **Manual text input:** User types a city name in settings and closes without selecting a search result (`SettingsView.swift:190`).
 
 ### When It Is NOT Used
@@ -263,6 +286,10 @@ When the user selects a city from the Photon search dropdown, coordinates are pa
 | `longitude`         | `placemark.location.coordinate.longitude` |
 | `locationName`      | `placemark.locality` (falls back to input) |
 | `country`           | `placemark.country` (falls back to empty) |
+
+### Persistence
+
+Resolved coordinates are written back to `SettingsService.config` so the app does not need to re-geocode on the next launch.
 
 ### Error Handling
 
@@ -306,7 +333,7 @@ LanguageModelSession(
 
 | Tool               | API Used                  | Purpose                           |
 |--------------------|---------------------------|-----------------------------------|
-| `WebSearchTool`    | DuckDuckGo Instant Answer | Search the web for any topic      |
+| `WebSearchTool`    | DuckDuckGo HTML search    | Search the web for any topic      |
 | `CityLookupTool`   | Photon (Komoot)           | Find cities by name with coords   |
 | `ChangeLocationTool` | WeatherService (internal) | Switch the app's weather location |
 
@@ -325,18 +352,19 @@ The LLM is initialized with a detailed system prompt defining "Sunny" as a frien
 
 ### Weather Context Injection
 
-Each conversation turn appends weather context to the user prompt:
+When a user message contains weather-related keywords, a context block is appended to the prompt:
 
 ```
-[Current conditions: Location: Catania, Temperature: 22°C, Condition: Sunny, Humidity: 65%, Wind: 12 km/h, UV Index: 6]
+[Weather at your location: Location: Catania, Time: 14:00, Temperature: 22°C, Condition: Sunny, Humidity: 65%, Wind: 12 km/h, UV Index: 6, Hourly (next 24 hours): ...]
 ```
 
-This is appended to the prompt string passed to `respond(to:)`.
+Context is injected only when relevant (keyword match), not on every turn. It is rebuilt from scratch each turn, always reflecting the latest weather data.
 
 ### Session Management
 
 - **Lazy initialization:** `LanguageModelSession` is created on first message sent, with tools attached.
-- **Clear history:** `clearHistory()` resets messages and creates a new session with the same tools.
+- **Persistent transcript:** The session retains the full chat transcript across turns.
+- **Token trimming:** When the transcript grows past a token threshold, it is rebuilt keeping the earliest entry plus the longest recent suffix that fits the context budget.
 - **Isolation:** Entire class is `@MainActor`-isolated.
 
 ### Error Handling
@@ -345,7 +373,7 @@ LLM response failures are caught and replaced with a fallback message: *"Sorry, 
 
 ---
 
-## 5. DuckDuckGo Instant Answer API
+## 5. DuckDuckGo HTML Search
 
 Free, privacy-friendly web search. No API key required. Scrapes DuckDuckGo's HTML endpoint for full search results.
 
@@ -359,7 +387,7 @@ POST https://html.duckduckgo.com/html/
 
 ### Request
 
-- **Method:** POST (avoids CAPTCHA on GET requests)
+- **Method:** POST first, falling back to GET (avoids CAPTCHA)
 - **Headers:** Safari User-Agent, Referer (`https://duckduckgo.com/`), Content-Type (`application/x-www-form-urlencoded`)
 - **Body:** `q=<query>&b=&kl=`
 
@@ -389,9 +417,9 @@ None documented. Uses Safari User-Agent and Referer header to avoid CAPTCHA.
                          │
                          ▼
               ┌─────────────────────┐
-              │     SettingMan      │  Reads saved city from
-              │   (config.json)     │  Application Support
-              └────────┬────────────┘
+              │   SettingsService   │  Reads saved city +
+              │   (config.json)     │  coordinates from
+              └────────┬────────────┘  Application Support
                        │
             ┌──────────┴──────────┐
             │                     │
@@ -433,17 +461,18 @@ None documented. Uses Safari User-Agent and Referer header to avoid CAPTCHA.
 
 ## 7. WMO Weather Code Mapping
 
-Open-Meteo returns WMO (World Meteorological Organization) numeric weather codes. The app maps these to five visual conditions via `WeatherCondition.from(wmoCode:)`.
+Open-Meteo returns WMO (World Meteorological Organization) numeric weather codes. The app maps these to six visual conditions via `WeatherCondition.from(wmoCode:)`.
 
 **Source file:** `WeatherConditionMapping.swift`
 
 | WMO Code(s)         | App Condition | Description                          |
 |----------------------|---------------|--------------------------------------|
-| `0`                  | `.sunny`      | Clear sky                            |
-| `1, 2, 3, 45, 48`   | `.cloudy`     | Mainly clear, partly cloudy, overcast, fog, rime fog |
-| `51, 53, 55, 61, 63, 65, 80, 81, 82` | `.rainy` | Drizzle, rain, rain showers |
-| `71, 73, 75, 77, 85, 86` | `.snowy` | Snowfall, snow showers |
+| `0, 1, 2, 3`        | `.sunny`      | Clear, mainly clear, partly cloudy   |
+| `45, 48`            | `.cloudy`     | Fog, rime fog                        |
+| `51, 53, 55, 56, 57` | `.drizzle`   | Drizzle, freezing drizzle            |
+| `61, 63, 65, 66, 67, 80, 81, 82` | `.rainy` | Rain, freezing rain, showers |
+| `71, 73, 75, 77, 85, 86` | `.snowy` | Snowfall, snow showers         |
 | `95, 96, 99`        | `.stormy`     | Thunderstorm, thunderstorm with hail  |
-| All other codes      | `.cloudy`     | Default fallback                     |
+| All other codes      | `.cloudy`     | Neutral fallback                     |
 
 Each condition drives the app's visual theme — gradient backgrounds, text colors, and panel colors are all derived from the `WeatherCondition` enum.

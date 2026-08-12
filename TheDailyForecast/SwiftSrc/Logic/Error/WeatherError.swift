@@ -1,16 +1,17 @@
 import Foundation
 
 enum WeatherError: LocalizedError {
+    case missingLocation
     case networkFailed(underlying: Error)
     case decodingFailed(underlying: Error)
     case locationNotFound(query: String)
     case geocodingFailed(underlying: Error)
-    case configLoadFailed
-    case configSaveFailed
     case unknown(underlying: Error)
 
     var errorDescription: String? {
         switch self {
+        case .missingLocation:
+            "Select a city in Settings to see its forecast."
         case .networkFailed:
             "Unable to reach the weather server. Check your connection."
         case .decodingFailed:
@@ -19,10 +20,6 @@ enum WeatherError: LocalizedError {
             "Could not find a location matching \"\(query)\"."
         case .geocodingFailed:
             "Could not determine your location coordinates."
-        case .configLoadFailed:
-            "Could not load saved settings. Using defaults."
-        case .configSaveFailed:
-            "Could not save your settings."
         case .unknown:
             "An unexpected error occurred."
         }

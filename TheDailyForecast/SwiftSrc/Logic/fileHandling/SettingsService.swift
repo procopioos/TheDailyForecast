@@ -35,6 +35,7 @@ class SettingsService: ObservableObject {
     private static let logger = Logger(subsystem: "com.procopioos.TheDailyForecast", category: "Settings")
 
     private let fileName = "config.json"
+    private let saveQueue = DispatchQueue(label: "com.procopioos.TheDailyForecast.config-save")
 
     private var fileURL: URL {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
@@ -64,24 +65,40 @@ class SettingsService: ObservableObject {
     }
 
     func save() {
-        let dir = fileURL.deletingLastPathComponent()
-        if !FileManager.default.fileExists(atPath: dir.path) {
-            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        }
-
+        let url = fileURL
+        let dir = url.deletingLastPathComponent()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let data: Data
         do {
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            let data = try encoder.encode(config)
-            try data.write(to: fileURL, options: .atomic)
+            data = try encoder.encode(config)
         } catch {
-            Self.logger.error("Failed to save config: \(error.localizedDescription)")
+            Self.logger.error("Failed to encode config: \(error.localizedDescription)")
+            return
         }
+        saveQueue.async {
+            if !FileManager.default.fileExists(atPath: dir.path) {
+                try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            }
+            do {
+                try data.write(to: url, options: .atomic)
+            } catch {
+                Self.logger.error("Failed to save config: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    func updateLocation(name: String, latitude: Double, longitude: Double, country: String, locationName: String?) {
+        var updated = config
+        updated.city = name
+        updated.latitude = latitude
+        updated.longitude = longitude
+        updated.country = country
+        updated.locationName = locationName ?? name
+        config = updated
     }
 
     func resetToDefaults() {
         config = AppConfig.default
     }
 }
-
-extension SettingsService: SettingsServiceProtocol {}

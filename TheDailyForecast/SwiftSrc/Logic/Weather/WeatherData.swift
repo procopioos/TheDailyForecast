@@ -7,7 +7,6 @@ struct WeatherData: Sendable {
     let uvIndex: Double
     let condition: WeatherCondition
     let locationTimeString: String
-    let locationHour: Int
     let utcOffsetSeconds: Int?
     let hourlyForecast: [HourlyForecastEntry]
     let dailyForecast: [DailyForecastEntry]

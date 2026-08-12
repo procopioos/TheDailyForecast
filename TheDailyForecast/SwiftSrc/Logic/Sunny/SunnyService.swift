@@ -90,14 +90,7 @@ class SunnyService: ObservableObject {
         } catch {
             Self.logger.error("send failed: \(String(describing: error))")
             toolStatus = "Error: \(String(describing: error))"
-            if messages.last?.role == .assistant, messages.last?.content.isEmpty == true {
-                messages.removeLast()
-            }
-            if let last = messages.last, last.role == .assistant, !last.content.isEmpty {
-                messages[messages.count - 1].content = last.content + "…"
-            } else if messages.last?.role != .assistant {
-                messages.append(ChatMessage(role: .assistant, content: "Sorry, I couldn't process that right now."))
-            }
+            messages.append(ChatMessage(role: .assistant, content: "Sorry, I couldn't process that right now."))
         }
 
         isLoading = false

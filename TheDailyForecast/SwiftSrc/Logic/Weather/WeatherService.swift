@@ -21,6 +21,8 @@ class WeatherService: ObservableObject {
     private var refreshCancellable: AnyCancellable?
     private var locationCancellable: AnyCancellable?
     private var lastFetchedLocation: (lat: Double, lon: Double)?
+    private var fetchTask: Task<WeatherData?, Never>?
+    private var fetchGeneration = 0
 
     private var apiURL: URL? {
         guard let lat = LocationService.shared.latitude,
@@ -40,7 +42,7 @@ class WeatherService: ObservableObject {
 
     func fetchWeather() async throws -> WeatherData {
         guard let url = apiURL else {
-            throw URLError(.badURL)
+            throw WeatherError.missingLocation
         }
 
         let (data, _) = try await session.data(from: url)
@@ -50,8 +52,6 @@ class WeatherService: ObservableObject {
         let uvIndex = findCurrentUVIndex(response: response, currentTime: current.time)
 
         let timeString = String(current.time.suffix(5))
-        let hourString = String(current.time.dropFirst(11).prefix(2))
-        let hour = Int(hourString) ?? 12
 
         if let lat = LocationService.shared.latitude, let lon = LocationService.shared.longitude {
             lastFetchedLocation = (lat, lon)
@@ -64,7 +64,6 @@ class WeatherService: ObservableObject {
             uvIndex: uvIndex,
             condition: WeatherCondition.from(wmoCode: current.weatherCode),
             locationTimeString: timeString,
-            locationHour: hour,
             utcOffsetSeconds: response.utcOffsetSeconds,
             hourlyForecast: ForecastBuilder.buildHourly(response: response, currentTime: current.time),
             dailyForecast: ForecastBuilder.buildDaily(response: response)
@@ -79,11 +78,7 @@ class WeatherService: ObservableObject {
         if let last = lastFetchedLocation, last.lat == lat, last.lon == lon {
             return currentWeather
         }
-        if let data = try? await fetchWeather() {
-            currentWeather = data
-            return data
-        }
-        return currentWeather
+        return await performRefresh()
     }
 
     func startAutoRefresh(interval: TimeInterval = 300) {
@@ -91,7 +86,7 @@ class WeatherService: ObservableObject {
         refreshCancellable = Timer.publish(every: interval, on: .main, in: .common)
             .autoconnect()
             .sink { [weak self] _ in
-                Task { self?.refresh() }
+                self?.refresh()
             }
         observeLocation()
     }
@@ -103,35 +98,65 @@ class WeatherService: ObservableObject {
         locationCancellable = nil
     }
 
-    deinit {
-        stopAutoRefresh()
-    }
-
-    func updateLocation(_ name: String) async {
+    func updateLocation(_ name: String) async -> WeatherData? {
         await LocationService.shared.updateLocation(name)
-        refresh()
+        return await startFetch()
     }
 
-    func updateLocation(_ name: String, latitude: Double, longitude: Double, country: String = "", fullLocation: String? = nil) async {
+    func updateLocation(_ name: String, latitude: Double, longitude: Double, country: String = "", fullLocation: String? = nil) async -> WeatherData? {
         await LocationService.shared.updateLocation(name: name, latitude: latitude, longitude: longitude, country: country, fullLocation: fullLocation)
-        refresh()
+        return await startFetch()
     }
 
     private func refresh() {
-        Task {
-            do {
-                currentWeather = try await fetchWeather()
+        Task { [weak self] in
+            _ = await self?.startFetch()
+        }
+    }
+
+    @discardableResult
+    private func startFetch() async -> WeatherData? {
+        fetchGeneration += 1
+        let generation = fetchGeneration
+        fetchTask?.cancel()
+        let task = Task<WeatherData?, Never> { [weak self] in
+            guard let self else { return nil }
+            guard generation == self.fetchGeneration, !Task.isCancelled else { return nil }
+            return await self.performRefresh()
+        }
+        fetchTask = task
+        let result = await task.value
+        if fetchGeneration == generation {
+            fetchTask = nil
+        }
+        return result
+    }
+
+    @discardableResult
+    private func performRefresh() async -> WeatherData? {
+        do {
+            let data = try await fetchWeather()
+            if !Task.isCancelled {
+                currentWeather = data
                 errorMessage = nil
-            } catch {
-                Self.logger.error("Weather fetch failed: \(error.localizedDescription)")
-                if let urlError = error as? URLError {
-                    errorMessage = WeatherError.networkFailed(underlying: urlError).errorDescription
-                } else if error is DecodingError {
-                    errorMessage = WeatherError.decodingFailed(underlying: error).errorDescription
-                } else {
-                    errorMessage = WeatherError.unknown(underlying: error).errorDescription
-                }
             }
+            return data
+        } catch {
+            handleFetchError(error)
+            return nil
+        }
+    }
+
+    private func handleFetchError(_ error: Error) {
+        Self.logger.error("Weather fetch failed: \(error.localizedDescription)")
+        if let weatherError = error as? WeatherError {
+            errorMessage = weatherError.errorDescription
+        } else if error is URLError {
+            errorMessage = WeatherError.networkFailed(underlying: error).errorDescription
+        } else if error is DecodingError {
+            errorMessage = WeatherError.decodingFailed(underlying: error).errorDescription
+        } else {
+            errorMessage = WeatherError.unknown(underlying: error).errorDescription
         }
     }
 
@@ -140,7 +165,7 @@ class WeatherService: ObservableObject {
             .combineLatest(LocationService.shared.$longitude)
             .sink { [weak self] lat, lon in
                 guard lat != nil, lon != nil else { return }
-                Task { self?.refresh() }
+                self?.refresh()
             }
     }
 
@@ -159,5 +184,3 @@ class WeatherService: ObservableObject {
         return 0
     }
 }
-
-extension WeatherService: WeatherServiceProtocol {}

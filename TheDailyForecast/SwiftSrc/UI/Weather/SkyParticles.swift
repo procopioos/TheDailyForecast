@@ -7,7 +7,6 @@ struct SkyParticles: View {
     private let rainSystem = ParticleSystem(count: 350)
     private let rainBackSystem = ParticleSystem(count: 100)
     private let snowSystem = ParticleSystem(count: 100)
-    private let fogSystem = ParticleSystem(count: 15)
 
     @State private var lightningFlash = false
     @State private var lightningOpacity: Double = 0
@@ -56,17 +55,9 @@ struct SkyParticles: View {
                 }
             }
         }
-        .onAppear {
-            if case .stormy = condition {
-                startLightningLoop()
-            }
-        }
-        .onChange(of: condition) { _, newCondition in
-            if case .stormy = newCondition {
-                startLightningLoop()
-            } else {
-                lightningOpacity = 0
-            }
+        .task(id: condition) {
+            guard condition == .stormy else { return }
+            await runLightningLoop()
         }
         .allowsHitTesting(false)
     }
@@ -340,41 +331,36 @@ struct SkyParticles: View {
         }
     }
 
-    private func startLightningLoop() {
+    private func runLightningLoop() async {
         lightningOpacity = 0
         lightningStrike = false
-        scheduleNextLightning()
-    }
-
-    private func scheduleNextLightning() {
-        let delay = Double.random(in: 2 ... 6)
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [self] in
-            guard condition == .stormy else { return }
-            triggerLightning()
+        while !Task.isCancelled, condition == .stormy {
+            let delay = Double.random(in: 2 ... 6)
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, condition == .stormy else { return }
+            await strike()
         }
     }
 
-    private func triggerLightning() {
+    private func strike() async {
         withAnimation(.easeOut(duration: 0.05)) {
             lightningOpacity = 1
             lightningStrike = true
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [self] in
-            withAnimation(.easeIn(duration: 0.15)) {
-                lightningOpacity = 0
-            }
+        try? await Task.sleep(for: .seconds(0.08))
+        guard !Task.isCancelled else { return }
+        withAnimation(.easeIn(duration: 0.15)) {
+            lightningOpacity = 0
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [self] in
-            lightningStrike = false
-            if Bool.random(), condition == .stormy {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [self] in
-                    triggerLightning()
-                }
-            } else {
-                scheduleNextLightning()
-            }
+        try? await Task.sleep(for: .seconds(0.25))
+        guard !Task.isCancelled else { return }
+        lightningStrike = false
+        if Bool.random(), condition == .stormy {
+            try? await Task.sleep(for: .seconds(0.15))
+            guard !Task.isCancelled, condition == .stormy else { return }
+            await strike()
         }
     }
 }

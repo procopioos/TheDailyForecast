@@ -61,6 +61,13 @@ class LocationService: ObservableObject {
                 self.fullLocation = name
                 self.country = placemark.country ?? ""
                 self.errorMessage = nil
+                SettingsService.shared.updateLocation(
+                    name: name,
+                    latitude: coordinate.latitude,
+                    longitude: coordinate.longitude,
+                    country: placemark.country ?? "",
+                    locationName: placemark.locality ?? name
+                )
             }
             Self.logger.info("Location acquired: \(coordinate.latitude), \(coordinate.longitude)")
         } catch {
@@ -82,5 +89,3 @@ class LocationService: ObservableObject {
         Self.logger.info("Location set directly: \(latitude), \(longitude): \(name), \(country)")
     }
 }
-
-extension LocationService: LocationServiceProtocol {}

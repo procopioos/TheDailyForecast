@@ -16,7 +16,7 @@ extension WeatherCondition {
         case 95, 96, 99:
             .stormy
         default:
-            .sunny
+            .cloudy
         }
     }
 }

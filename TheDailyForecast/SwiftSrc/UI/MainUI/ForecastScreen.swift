@@ -265,7 +265,6 @@ private struct DayRow: View {
             uvIndex: 6,
             condition: .sunny,
             locationTimeString: "14:00",
-            locationHour: 14,
             utcOffsetSeconds: 0,
             hourlyForecast: [],
             dailyForecast: []
